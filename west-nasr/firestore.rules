@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function signedIn() { return request.auth != null && exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
+    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    function isData() { return signedIn() && me().role == 'data'; }          // لجنة البيانات
+    function ownSite(siteId) { return signedIn() && me().role == 'site' && me().siteId == siteId; }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    match /sites/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || isData();
+    }
+    match /families/{id} {
+      allow read: if isAdmin() || isData() || ownSite(resource.data.siteId);
+      allow create: if isAdmin() || isData() || ownSite(request.resource.data.siteId);
+      allow update, delete: if isAdmin() || isData() || ownSite(resource.data.siteId);
+    }
+    match /auditLog/{id} {
+      allow create: if signedIn();
+      allow read: if isAdmin();
+    }
+  }
+}
