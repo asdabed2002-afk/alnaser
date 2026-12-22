@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { siteIdOf } from '../lib/importer';
 import { Icon } from '../components/Icons';
@@ -29,6 +29,12 @@ export default function Page() {
   const [siteDocs, setSiteDocs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const u = () => setOnline(navigator.onLine); u();
+    window.addEventListener('online', u); window.addEventListener('offline', u);
+    return () => { window.removeEventListener('online', u); window.removeEventListener('offline', u); };
+  }, []);
 
   const notify = useCallback((text, bad) => { setToast({ text, bad }); setTimeout(() => setToast(null), 2600); }, []);
 
@@ -40,14 +46,17 @@ export default function Page() {
 
   const load = useCallback(async () => {
     if (!profile || profile.role === 'none') return;
-    setLoading(true);
     const isSite = profile.role === 'site';
     const fq = isSite ? query(collection(db, 'families'), where('siteId', '==', profile.siteId)) : collection(db, 'families');
-    const [fs, ss] = await Promise.all([getDocs(fq), isSite ? Promise.resolve({ docs: [] }) : getDocs(collection(db, 'sites'))]);
-    setFamilies(fs.docs.map((d) => ({ _id: d.id, ...d.data() })));
-    setSiteDocs(ss.docs.map((d) => ({ id: d.id, name: d.data().name })));
+    const mapF = (sn) => sn.docs.map((d) => ({ _id: d.id, ...d.data() }));
+    setLoading(true);
+    try { const c = await getDocsFromCache(fq); if (c.docs.length) { setFamilies(mapF(c)); setLoading(false); } } catch {}
+    try {
+      const [fs, ss] = await Promise.all([getDocs(fq), isSite ? Promise.resolve({ docs: [] }) : getDocs(collection(db, 'sites'))]);
+      setFamilies(mapF(fs)); setSiteDocs(ss.docs.map((d) => ({ id: d.id, name: d.data().name })));
+    } catch (e) { notify('تعذّر تحميل البيانات: ' + (e.code || e.message), true); }
     setLoading(false);
-  }, [profile]);
+  }, [profile, notify]);
   useEffect(() => { load(); }, [load]);
 
   const bySite = useMemo(() => {
@@ -57,23 +66,28 @@ export default function Page() {
     return m;
   }, [families, siteDocs]);
 
-  const actions = useMemo(() => ({
-    notify,
-    async save(rec) {
-      const { _id, ...data } = rec; const body = clean(data);
-      if (_id) {
-        await updateDoc(doc(db, 'families', _id), { ...body, updatedAt: serverTimestamp() });
-        setFamilies((l) => l.map((f) => (f._id === _id ? { ...f, ...body } : f)));
-        return _id;
-      }
-      const ref = await addDoc(collection(db, 'families'), { ...body, createdAt: serverTimestamp() });
-      setFamilies((l) => [...l, { _id: ref.id, ...body }]);
-      return ref.id;
-    },
-    async remove(id) { await deleteDoc(doc(db, 'families', id)); setFamilies((l) => l.filter((f) => f._id !== id)); },
-    async addSite(name) { const id = siteIdOf(name); await setDoc(doc(db, 'sites', id), { name, updatedAt: serverTimestamp() }, { merge: true }); setSiteDocs((l) => [...l, { id, name }]); },
-    async removeSite(id) { await deleteDoc(doc(db, 'sites', id)); setSiteDocs((l) => l.filter((s) => s.id !== id)); },
-  }), [notify]);
+  // الحفظ فوري على الجهاز ثم يُرسل للخادم في الخلفية، وعند الفشل نُظهر الخطأ ونعيد التحميل
+  const actions = useMemo(() => {
+    const fail = (what) => (e) => { notify(`تعذّر ${what}: ${e.code || e.message}`, true); load(); };
+    return {
+      notify,
+      async save(rec) {
+        const { _id, ...data } = rec; const body = clean(data);
+        if (_id) {
+          setFamilies((l) => l.map((f) => (f._id === _id ? { ...f, ...body } : f)));
+          updateDoc(doc(db, 'families', _id), { ...body, updatedAt: serverTimestamp() }).catch(fail('الحفظ'));
+          return _id;
+        }
+        const ref = doc(collection(db, 'families'));
+        setFamilies((l) => [...l, { _id: ref.id, ...body }]);
+        setDoc(ref, { ...body, createdAt: serverTimestamp() }).catch(fail('الحفظ'));
+        return ref.id;
+      },
+      async remove(id) { setFamilies((l) => l.filter((f) => f._id !== id)); deleteDoc(doc(db, 'families', id)).catch(fail('الحذف')); },
+      async addSite(name) { const id = siteIdOf(name); setSiteDocs((l) => [...l, { id, name }]); setDoc(doc(db, 'sites', id), { name, updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
+      async removeSite(id) { setSiteDocs((l) => l.filter((x) => x.id !== id)); deleteDoc(doc(db, 'sites', id)).catch(fail('حذف الموقع')); },
+    };
+  }, [notify, load]);
 
   if (user === undefined) return <p className="note" style={{ padding: 24 }}>جارٍ التحميل…</p>;
   if (!user) return <Login />;
@@ -102,6 +116,7 @@ export default function Page() {
       <div className="me"><small>{user.email}</small><button onClick={() => signOut(auth)}><Icon n="out" s={16} /> خروج</button></div>
     </aside>
     <main>
+      {!online && <div className="offline">لا يوجد اتصال بالإنترنت. تعديلاتك تُحفظ على جهازك وتُرسل تلقائياً عند عودة الاتصال.</div>}
       {tab === 'sites' && loading && <p className="note">جارٍ التحميل…</p>}
       {tab === 'sites' && !loading && isSiteRole && <SiteView site={mySite} all={families} actions={actions} />}
       {tab === 'sites' && !loading && !isSiteRole && (current

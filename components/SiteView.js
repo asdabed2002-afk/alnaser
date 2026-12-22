@@ -43,17 +43,19 @@ export default function SiteView({ site, all, onBack, actions }) {
   const openEdit = (f) => setEditing({ family: f, mode: f.needsReview ? 'review' : 'full', queue: f.needsReview ? shown.filter((x) => x.needsReview).map((x) => x._id) : [] });
   const openNew = () => setEditing({ family: { siteId: site.id, siteName: site.name, ages: {}, flags: [] }, mode: 'full', queue: [] });
 
-  function done(rec) {
-    actions.notify('تم الحفظ ✓');
-    const { queue } = editing;
-    const idx = queue.indexOf(rec._id);
+  function advance(rec) {
+    const { queue } = editing; const idx = queue.indexOf(rec._id);
     const byId = Object.fromEntries(site.list.map((f) => [f._id, f]));
     const next = idx >= 0 ? queue.slice(idx + 1).find((id) => byId[id]?.needsReview) : null;
     setEditing(next ? { family: byId[next], mode: 'review', queue } : null);
   }
+  function saved(rec) {
+    actions.notify(rec.needsReview ? 'تم الحفظ — بقيت ملاحظات على السجل' : 'تم الحفظ بنجاح ✓');
+    if (!rec.needsReview || editing.mode === 'full') advance(rec);
+  }
   async function del(f) {
     if (!confirm(`حذف أسرة «${f.headName || 'بدون اسم'}»؟ لا يمكن التراجع عن الحذف.`)) return;
-    try { await actions.remove(f._id); actions.notify('تم الحذف'); } catch { actions.notify('تعذّر الحذف', true); }
+    try { await actions.remove(f._id); actions.notify('تم الحذف بنجاح'); } catch { actions.notify('تعذّر الحذف', true); }
   }
   const startReview = () => { const q2 = site.list.filter((f) => f.needsReview); if (q2.length) setEditing({ family: q2[0], mode: 'review', queue: q2.map((x) => x._id) }); };
 
@@ -114,6 +116,6 @@ export default function SiteView({ site, all, onBack, actions }) {
     </div>
 
     {editing && <FamilyForm key={editing.family._id || 'new'} family={editing.family} all={all} mode={editing.mode}
-      onSave={actions.save} onDone={done} onClose={() => setEditing(null)} />}
+      onSave={actions.save} onSaved={saved} onNext={advance} onClose={() => setEditing(null)} />}
   </>);
 }

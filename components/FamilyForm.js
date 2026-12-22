@@ -6,7 +6,7 @@ import { FLAGS, AGE_KEYS, normalizeForm, recheck } from '../lib/importer';
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 
 // mode = 'review': يعرض الحقول التي فيها مشكلة فقط، mode = 'full': كل الحقول
-export default function FamilyForm({ family, all, mode, onSave, onDone, onClose }) {
+export default function FamilyForm({ family, all, mode, onSave, onSaved, onNext, onClose }) {
   const isNew = !family._id;
   const [v, setV] = useState(() => {
     const o = {}; FIELDS.forEach((f) => (o[f.k] = str(family[f.k])));
@@ -31,10 +31,9 @@ export default function FamilyForm({ family, all, mode, onSave, onDone, onClose 
     setBusy(true); setErr('');
     try {
       const rec = recheck({ ...family, ...normalizeForm(v) }, all);
-      const id = await onSave(rec);
-      rec._id = id || rec._id;
+      rec._id = (await onSave(rec)) || rec._id;
       setFlags(rec.flags);
-      if (!rec.needsReview) onDone(rec);
+      onSaved(rec);
     } catch (e) { setErr('تعذّر الحفظ: ' + (e.code || e.message)); }
     setBusy(false);
   }
@@ -71,6 +70,7 @@ export default function FamilyForm({ family, all, mode, onSave, onDone, onClose 
       <footer>
         {!showAll && <button className="btn ghost" onClick={() => setShowAll(true)}>عرض كل الحقول</button>}
         <span style={{ flex: 1 }} />
+        {mode === 'review' && !isNew && flags.length > 0 && <button className="btn ghost" onClick={() => onNext(family)}>تخطي ←</button>}
         <button className="btn ghost" onClick={onClose}>إغلاق</button>
         <button className="btn" disabled={busy} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
       </footer>
