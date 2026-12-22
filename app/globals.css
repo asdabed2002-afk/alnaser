@@ -111,3 +111,4 @@ code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all
 .btn.big{width:100%;justify-content:center;margin-top:26px;padding:15px;border-radius:14px;font-size:17px;font-weight:600;box-shadow:0 8px 20px rgba(36,84,62,.3)}
 .secure{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13.5px;margin:0}
 @media(max-width:900px){.loginPage{grid-template-columns:1fr}.hero{display:none}}
+.org{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}.org th,.org td{border:1px solid var(--line);padding:6px 9px;text-align:right;white-space:nowrap}.org th{background:var(--brand-l)}

@@ -10,13 +10,13 @@ import Login from '../components/Login';
 import SitesGrid from '../components/SitesGrid';
 import SiteView from '../components/SiteView';
 import ImportView from '../components/ImportView';
+import CommitteesView from '../components/CommitteesView';
+import ReportsView from '../components/ReportsView';
 
 const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مسؤول موقع' };
 const SOON = {
   nominations: 'طلبات الترشيح من المؤسسة، واختيار كل موقع لأسماء أسره، ومراجعتك وقبولك أو رفضك، وتتبع الاستلام.',
   equipment: 'سجل المعدات المسلَّمة لكل موقع (أدوات نظافة، سلالم، عربات، رمل، عدّة...) بالكمية والتاريخ والمستلم.',
-  committees: 'اللجان الـ 11: أعضاؤها وأنشطتها ومهامها واجتماعاتها، مع ربطها بالمواقع.',
-  reports: 'تقارير موحّدة للمنطقة وللمواقع، بتصدير Excel وPDF رسمي.',
   users: 'إنشاء حسابات مسؤولي المواقع واللجان وتحديد صلاحية كل واحد دون الحاجة لـ Firebase Console.',
 };
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
@@ -79,7 +79,7 @@ export default function Page() {
 
   useEffect(() => { if (!profile || role === 'none') return; if (isSiteRole) loadSite(profile.siteId); else loadSites(); }, [profile, role, isSiteRole, loadSite, loadSites]);
   useEffect(() => { if (openSite) loadSite(openSite); }, [openSite, loadSite]);
-  useEffect(() => { if (tab === 'import' && staff) loadAll(); }, [tab, staff, loadAll]);
+  useEffect(() => { if ((tab === 'import' || tab === 'reports') && staff) loadAll(); }, [tab, staff, loadAll]);
 
   // مواقع بلا ملخص بعد: نحسبه مرة واحدة في الخلفية
   useEffect(() => {
@@ -137,7 +137,7 @@ export default function Page() {
 
   const NAV = [
     ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
-    ['equipment', 'المعدات والتعهدات', ['admin', 'data', 'site']], ['committees', 'اللجان والأنشطة', ['admin', 'data', 'site']],
+    ['equipment', 'المعدات والتعهدات', ['admin', 'data', 'site']], ['committees', 'الهيكل التنظيمي', ['admin', 'data']],
     ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['admin', 'data']], ['users', 'المستخدمون', ['admin']],
   ].filter((x) => x[2].includes(role));
   const mySite = isSiteRole ? (sitesView[profile.siteId] || { id: profile.siteId, name: profile.siteName || 'موقعي', list: [] }) : null;
@@ -146,7 +146,7 @@ export default function Page() {
 
   return (<div className="shell">
     <aside className="side">
-      <div className="brand"><Logo size={44} /><div><strong>منطقة غرب النصر</strong><small>{ROLES[role]}</small></div></div>
+      <div className="brand"><Logo size={44} /><div><strong>لجنة النصر الغربي - اكتد</strong><small>{ROLES[role]}</small></div></div>
       <nav>{NAV.map(([id, label]) => (
         <button key={id} aria-current={tab === id} onClick={() => { setTab(id); setOpenSite(null); }}>
           <Icon n={id} /><span>{label}</span>{SOON[id] && <em>قريباً</em>}</button>))}</nav>
@@ -159,6 +159,8 @@ export default function Page() {
         ? <SiteView site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} />
         : <SitesGrid sites={Object.values(sitesView)} onOpen={setOpenSite} actions={actions} />)}
       {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
+      {tab === 'committees' && staff && <CommitteesView canEdit={role === 'admin'} notify={notify} />}
+      {tab === 'reports' && staff && <ReportsView sites={Object.values(sitesView)} ready={allReady} />}
       {SOON[tab] && <div className="card soonBox"><h2>{NAV.find((x) => x[0] === tab)?.[1]}</h2><p>{SOON[tab]}</p><p className="note">هذه الوحدة قيد البناء ولم تُفعَّل بعد.</p></div>}
     </main>
     {toast && <div className={'toast' + (toast.bad ? ' bad' : '')} role="status">{toast.text}</div>}
