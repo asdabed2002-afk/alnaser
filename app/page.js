@@ -10,6 +10,7 @@ import Login from '../components/Login';
 import SitesGrid from '../components/SitesGrid';
 import SiteView from '../components/SiteView';
 import ImportView from '../components/ImportView';
+import WipeSites from '../components/WipeSites';
 import CommitteesView from '../components/CommitteesView';
 import ReportsView from '../components/ReportsView';
 
@@ -159,6 +160,7 @@ export default function Page() {
         ? <SiteView site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} />
         : <SitesGrid sites={Object.values(sitesView)} onOpen={setOpenSite} actions={actions} />)}
       {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
+      {tab === 'import' && role === 'admin' && <WipeSites onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم حذف المواقع والأسر ✓'); }} />}
       {tab === 'committees' && staff && <CommitteesView canEdit={role === 'admin'} notify={notify} />}
       {tab === 'reports' && staff && <ReportsView sites={Object.values(sitesView)} ready={allReady} />}
       {SOON[tab] && <div className="card soonBox"><h2>{NAV.find((x) => x[0] === tab)?.[1]}</h2><p>{SOON[tab]}</p><p className="note">هذه الوحدة قيد البناء ولم تُفعَّل بعد.</p></div>}
