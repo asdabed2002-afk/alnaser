@@ -132,7 +132,7 @@ code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all
 .orgModal>div{background:#fff;border-radius:14px;padding:8px 22px 14px;width:min(620px,100%);max-height:90vh;overflow:auto}
 .orgFields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .orgFields label{display:flex;flex-direction:column;gap:4px;font-size:13px}
-.orgFields input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.orgFields input,.orgFields select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 /* الشكل الراقي */
 .orgSearch{font:inherit;width:100%;padding:13px 18px;border:1px solid var(--line);border-radius:99px;background:#fff;margin-bottom:20px}
 .orgSearch:focus{outline:2px solid #b8955a;border-color:transparent}

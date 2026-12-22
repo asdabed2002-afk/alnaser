@@ -57,6 +57,17 @@ export default function CommitteesView({ canEdit, notify }) {
     const m = Object.fromEntries(COLS.map(([k]) => [k, t(form.m[k])]));
     if (!m.name || !m.role) return notify('الاسم والتمثيل مطلوبان', true);
     const members = [...c.members];
+    const target = list.find((x) => x.id === form.to);
+    if (form.index >= 0 && target && target.id !== c.id) {
+      // النقل يُحفظ في اللجنتين معاً أو لا يُحفظ
+      members.splice(form.index, 1);
+      const b = writeBatch(db);
+      b.update(doc(db, 'committees', c.id), { members });
+      b.update(doc(db, 'committees', target.id), { members: [...target.members, m] });
+      setBusy(true);
+      run(async () => { await b.commit(); setForm(null); }, `تم نقل «${m.name}» إلى ${target.name} ✓`).finally(() => setBusy(false));
+      return;
+    }
     if (form.index < 0) members.push(m); else members[form.index] = m;
     write(c.id, members, 'تم الحفظ ✓');
   }
@@ -162,7 +173,8 @@ export default function CommitteesView({ canEdit, notify }) {
       <div className="orgModal" role="dialog" aria-modal="true" aria-label={form.title}>
         <div>
           <h3>{form.title}</h3>
-          <div className="orgFields">{COLS.map(([k, l]) => (
+          <div className="orgFields">{form.index >= 0 && (
+            <label>اللجنة (غيّرها لنقل العضو)<select value={form.to || form.cid} onChange={(e) => setForm({ ...form, to: e.target.value })}>{all.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>)}{COLS.map(([k, l]) => (
             <label key={k}>{l}<input value={form.m[k] || ''} list={k === 'role' ? 'roles' : undefined} onChange={(e) => setForm({ ...form, m: { ...form.m, [k]: e.target.value } })} /></label>))}</div>
           <datalist id="roles">{['ممثل المنطقة', 'نائبة مدير منطقة', 'ممثل اللجنة', 'عضو'].map((r) => <option key={r} value={r} />)}</datalist>
           <div className="orgActions"><button type="button" className="btn" disabled={busy} onClick={save}>حفظ</button><button type="button" className="orgCancel" onClick={() => setForm(null)}>إلغاء</button></div>
