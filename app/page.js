@@ -137,7 +137,7 @@ export default function Page() {
 
   const NAV = [
     ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
-    ['equipment', 'المعدات والتعهدات', ['admin', 'data', 'site']], ['committees', 'الهيكل التنظيمي', ['admin', 'data']],
+    ['equipment', 'المعدات والتعهدات', ['admin', 'data', 'site']], ['committees', 'الهيكل الإداري', ['admin', 'data']],
     ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['admin', 'data']], ['users', 'المستخدمون', ['admin']],
   ].filter((x) => x[2].includes(role));
   const mySite = isSiteRole ? (sitesView[profile.siteId] || { id: profile.siteId, name: profile.siteName || 'موقعي', list: [] }) : null;

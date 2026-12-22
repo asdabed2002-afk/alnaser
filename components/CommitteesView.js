@@ -40,13 +40,13 @@ export default function CommitteesView({ canEdit, notify }) {
     } catch (x) { notify('تعذّر الاستيراد: ' + (x.code || x.message), true); }
   }
   return (<>
-    <div className="pageHead"><h2>الهيكل التنظيمي {list && <span className="count">{list.length}</span>}</h2>
-      {canEdit && <label className="btn">استيراد ملف الهيكل<input type="file" accept=".xlsx" hidden onChange={pick} /></label>}</div>
+    <div className="pageHead"><h2>الهيكل الإداري {list && <span className="count">{list.length}</span>}</h2>
+      {canEdit && <label className="btn">رفع ملف الهيكل (Excel)<input type="file" accept=".xlsx" hidden onChange={pick} /></label>}</div>
     {!list && <p className="note">جارٍ التحميل…</p>}
-    {list && !list.length && <p className="note">لا توجد لجان بعد. يستورد مدير المنطقة ملف «الهيكل التنظيمي».</p>}
-    {(list || []).map((c) => (
-      <details key={c.id} className="card" style={{ marginBottom: 10, padding: 14 }}>
-        <summary><b>{c.name}</b> <span className="count">{c.members.length}</span></summary>
+    {list && !list.length && <p className="note">لا توجد لجان بعد. يرفع مدير المنطقة ملف Excel من زر «رفع ملف الهيكل».</p>}
+    {[...(list || [])].sort((a, b) => b.name.includes('الادارية') - a.name.includes('الادارية')).map((c) => (
+      <details key={c.id} open={c.name.includes('الادارية')} className="card" style={{ marginBottom: 10, padding: 14 }}>
+        <summary><b>{c.name}</b> <span className="count">{c.members.length}</span> <span className="note">{c.members.filter((m) => /ممثل|مدير/.test(m.role)).map((m) => `${m.role}: ${m.name}`).join(' • ')}</span></summary>
         <div style={{ overflowX: 'auto' }}><table className="org"><thead><tr>{COLS.map(([k, l]) => <th key={k}>{l}</th>)}</tr></thead>
           <tbody>{c.members.map((m, i) => <tr key={i}>{COLS.map(([k]) => <td key={k}>{m[k]}</td>)}</tr>)}</tbody></table></div>
       </details>))}
