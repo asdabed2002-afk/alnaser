@@ -13,6 +13,7 @@ import ImportView from '../components/ImportView';
 import WipeSites from '../components/WipeSites';
 import CommitteesView from '../components/CommitteesView';
 import ReportsView from '../components/ReportsView';
+import { healFamily } from '../lib/importer';
 
 const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مسؤول موقع' };
 const SOON = {
@@ -62,7 +63,7 @@ export default function Page() {
     if (!id || fresh.current.has(id) || busy.current.has(id)) return;
     busy.current.add(id); setTick((t) => t + 1);
     const q = query(collection(db, 'families'), where('siteId', '==', id));
-    const put = (sn) => setFamilies((l) => [...l.filter((f) => f.siteId !== id), ...sn.docs.map((d) => ({ _id: d.id, ...d.data() }))]);
+    const put = (sn) => setFamilies((l) => [...l.filter((f) => f.siteId !== id), ...sn.docs.map((d) => healFamily({ _id: d.id, ...d.data() }))]);
     try { const c = await getDocsFromCache(q); if (c.docs.length) put(c); } catch {}
     try { put(await getDocs(q)); fresh.current.add(id); } catch (e) { notify('تعذّر تحميل أسر الموقع: ' + (e.code || e.message), true); }
     busy.current.delete(id); setTick((t) => t + 1);
@@ -73,7 +74,7 @@ export default function Page() {
     if (allReady) return;
     try {
       const sn = await getDocs(collection(db, 'families'));
-      setFamilies(sn.docs.map((d) => ({ _id: d.id, ...d.data() })));
+      setFamilies(sn.docs.map((d) => healFamily({ _id: d.id, ...d.data() })));
       sn.docs.forEach((d) => fresh.current.add(d.data().siteId)); setAllReady(true); setTick((t) => t + 1);
     } catch (e) { notify('تعذّر تحميل السجلات: ' + (e.code || e.message), true); }
   }, [allReady, notify]);
