@@ -20,6 +20,28 @@ service cloud.firestore {
       allow create: if isAdmin() || isData() || ownSite(request.resource.data.siteId);
       allow update, delete: if isAdmin() || isData() || ownSite(resource.data.siteId);
     }
+    // ---- جاهزة للوحدات القادمة ----
+    match /equipment/{id} {
+      allow read: if isAdmin() || isData() || ownSite(resource.data.siteId);
+      allow write: if isAdmin() || isData();
+    }
+    match /nominationRequests/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /nominations/{id} {
+      allow read: if isAdmin() || isData() || ownSite(resource.data.siteId);
+      allow create: if isAdmin() || ownSite(request.resource.data.siteId);
+      allow update, delete: if isAdmin() || ownSite(resource.data.siteId);
+    }
+    match /committees/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      match /{sub=**} {
+        allow read: if signedIn();
+        allow write: if isAdmin() || isData();
+      }
+    }
     match /auditLog/{id} {
       allow create: if signedIn();
       allow read: if isAdmin();

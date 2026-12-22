@@ -28,7 +28,7 @@ function computeStats(list) {
   };
 }
 
-export default function SiteView({ site, all, onBack, actions }) {
+export default function SiteView({ site, all, onBack, actions, loading }) {
   const [q, setQ] = useState(''); const [filter, setFilter] = useState('all'); const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(null); // { family, mode, queue }
   const s = useMemo(() => computeStats(site.list), [site.list]);
@@ -68,6 +68,7 @@ export default function SiteView({ site, all, onBack, actions }) {
       </div>
     </div>
 
+    {loading && <p className="note">{site.list.length ? 'يتم تحديث البيانات…' : 'جارٍ تحميل أسر الموقع…'}</p>}
     <div className="stats">
       {[['أسرة', s.families], ['فرد', s.people], ['تعيلها امرأة', s.womanHeaded], ['يعيلها طفل', s.childHeaded], ['ذوو إعاقة', s.disabled], ['أمراض مزمنة', s.chronic], ['حوامل ومرضعات', s.pregnant], ['مصابون', s.injured]]
         .map(([l, v]) => <div className="stat" key={l}><b>{fmt(v)}</b><span>{l}</span></div>)}

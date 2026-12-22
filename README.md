@@ -17,3 +17,11 @@
 1. ارفع المجلد إلى GitHub، ثم Import Project في Vercel.
 2. أضف نفس متغيرات `.env.local` في Settings > Environment Variables.
 3. Deploy. ثم أضف نطاق Vercel في Firebase > Authentication > Settings > Authorized domains.
+
+## الشعار
+ضع شعار المنطقة في `public/logo.png` (يفضّل مربعاً 256×256) ليظهر في شاشة الدخول والقائمة.
+
+## ملاحظة الأداء
+شاشة المواقع تقرأ مستندات المواقع فقط (ملخص كل موقع)، وأسر الموقع لا تُحمَّل إلا عند فتحه.
+أول مرة بعد التحديث يحسب النظام ملخص كل موقع في الخلفية مرة واحدة.
+بعد أي تعديل على الكود أعد نشر `firestore.rules` من Firebase Console.

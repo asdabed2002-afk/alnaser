@@ -22,17 +22,18 @@ export default function SitesGrid({ sites, onOpen, actions }) {
     {!sites.length && <p className="note">لا توجد مواقع بعد. أضف موقعاً أو استورد ملف Excel.</p>}
     <div className="grid">
       {[...sites].sort((a, b) => a.name.localeCompare(b.name, 'ar')).map((s, i) => {
-        const total = s.list.length; const people = s.list.reduce((t, f) => t + n(f.members), 0); const review = s.list.filter((f) => f.needsReview).length;
+        const st = s.stats || (s.list.length ? { families: s.list.length, people: s.list.reduce((t, f) => t + n(f.members), 0), review: s.list.filter((f) => f.needsReview).length } : null);
+        const total = st ? st.families : 0; const people = st ? st.people : 0; const review = st ? st.review : 0;
         const pct = total ? Math.round(((total - review) / total) * 100) : 0; const hue = (i * 47) % 360;
         return (<div key={s.id} className="siteCard" style={{ '--h': hue }}>
           <button className="scBody" onClick={() => onOpen(s.id)}>
             <div className="scHead"><span className="av">{s.name.replace(/^(مخيم|مركز|موقع)\s*/, '').charAt(0) || '؟'}</span><strong>{s.name}</strong></div>
-            <div className="metrics"><div><b>{fmt(total)}</b><span>أسرة</span></div><div><b>{fmt(people)}</b><span>فرد</span></div></div>
-            {total > 0 ? (<><div className="meter"><i style={{ width: pct + '%' }} /></div>
+            <div className="metrics"><div><b>{st ? fmt(total) : '—'}</b><span>أسرة</span></div><div><b>{st ? fmt(people) : '—'}</b><span>فرد</span></div></div>
+            {!st ? <div className="meterTxt"><span>جارٍ حساب الإحصائيات…</span></div> : total > 0 ? (<><div className="meter"><i style={{ width: pct + '%' }} /></div>
               <div className="meterTxt"><span>{pct}% سجلات سليمة</span>{review > 0 ? <span className="pill">{fmt(review)} للمراجعة</span> : <span className="pill ok">مكتمل ✓</span>}</div></>)
               : <div className="meterTxt"><span>لا توجد أسر بعد</span></div>}
           </button>
-          {total === 0 && <button className="iconBtn dangerI delSite" onClick={() => del(s)} title="حذف الموقع"><Icon n="trash" s={16} /></button>}
+          {st && total === 0 && <button className="iconBtn dangerI delSite" onClick={() => del(s)} title="حذف الموقع"><Icon n="trash" s={16} /></button>}
         </div>);
       })}
     </div>

@@ -4,7 +4,7 @@ import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore
 import { db } from '../lib/firebase';
 import { prepare, siteIdOf } from '../lib/importer';
 
-export default function ImportView({ existing, onDone }) {
+export default function ImportView({ existing, ready, onDone }) {
   const [prep, setPrep] = useState(null); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
   async function pick(e) {
     const file = e.target.files?.[0]; if (!file) return;
@@ -17,7 +17,7 @@ export default function ImportView({ existing, onDone }) {
     setBusy(true); setMsg('');
     try {
       const batchId = Date.now().toString(36); const ops = [];
-      prep.sites.forEach((name) => ops.push({ ref: doc(db, 'sites', siteIdOf(name)), data: { name, updatedAt: serverTimestamp() }, merge: true }));
+      prep.sites.forEach((name) => ops.push({ ref: doc(db, 'sites', siteIdOf(name)), data: { name, stats: null, updatedAt: serverTimestamp() }, merge: true }));
       prep.fams.forEach((f) => ops.push({ ref: doc(collection(db, 'families')), data: { ...f, siteId: siteIdOf(f.siteName || 'غير محدد'), importBatch: batchId, createdAt: serverTimestamp() } }));
       for (let i = 0; i < ops.length; i += 400) {
         const b = writeBatch(db);
@@ -30,7 +30,8 @@ export default function ImportView({ existing, onDone }) {
   }
   return (<>
     <div className="pageHead"><h2>استيراد من Excel</h2></div>
-    <div className="drop"><p><b>اختر ملف Excel للموقع</b> (نفس نموذج المواقع)</p><input type="file" accept=".xlsx" onChange={pick} />
+    <div className="drop"><p><b>اختر ملف Excel للموقع</b> (نفس نموذج المواقع)</p><input type="file" accept=".xlsx" onChange={pick} disabled={!ready} />
+      {!ready && <p className="note">جارٍ تجهيز فحص التكرار (تحميل الهويات الحالية)…</p>}
       <p className="note">تُستورد كل السجلات. الناقص والمكرر يدخل ويُعلَّم «مراجعة» ولا يُحذف شيء. لا تستورد الملف نفسه مرتين.</p></div>
     {busy && <p className="note">جارٍ المعالجة…</p>}{msg && <div className="err">{msg}</div>}
     {prep && (<>
