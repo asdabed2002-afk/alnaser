@@ -133,3 +133,15 @@ code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all
 .orgFields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .orgFields label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .orgFields input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+/* الشكل الراقي */
+.orgSearch{font:inherit;width:100%;padding:13px 18px;border:1px solid var(--line);border-radius:99px;background:#fff;margin-bottom:20px}
+.orgSearch:focus{outline:2px solid #b8955a;border-color:transparent}
+.orgLead{background:#b8955a;gap:1px;border:1px solid #b8955a;border-radius:6px}
+.orgBoss{background:linear-gradient(160deg,#1d4534,#10271e)}.orgBoss small{color:#d9bd87}
+.orgGrid{gap:18px}
+.orgCard{position:relative;text-align:center;align-items:center;border:1px solid #e4dccb;border-top:3px solid #b8955a;border-radius:4px;padding:22px 18px 18px;background:#fffdf9;gap:8px}
+.orgCard i{font-style:normal;width:34px;height:34px;border-radius:50%;border:1px solid #b8955a;color:#8a6a2f;display:grid;place-items:center;font-size:13px}
+.orgCard b{font-size:16.5px;color:#17362a}.orgCard span{font-size:14px}.orgCard small{border-top:1px solid #e4dccb;padding-top:8px;width:100%}
+.orgCard:hover,.orgCard[aria-expanded=true]{background:#17362a;color:#fff}.orgCard:hover b,.orgCard[aria-expanded=true] b{color:#fff}.orgCard:hover i,.orgCard[aria-expanded=true] i{color:#d9bd87}
+.orgPanel{border-color:#e4dccb;border-radius:6px}.orgPanel>.btn{margin-inline-end:8px}.orgPanel>.orgTools{display:inline-flex}
+.orgNo{min-width:28px;height:28px;border-radius:50%;background:#17362a;color:#e6cf9f;display:grid;place-items:center;font-size:12.5px}

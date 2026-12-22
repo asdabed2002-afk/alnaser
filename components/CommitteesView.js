@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { collection, doc, getDocs, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, deleteDoc, getDocs, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import * as XLSX from 'xlsx';
 import { db } from '../lib/firebase';
 
@@ -20,11 +20,15 @@ async function parse(file) {
   return [...map].map(([name, members], order) => ({ name, members, order }));
 }
 
+// توحيد الهمزات والتاء المربوطة والأرقام العربية لتسهيل البحث
+const norm = (v) => t(v).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
 export default function CommitteesView({ canEdit, notify }) {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState(null); // {cid, index (-1 = إضافة), title, m}
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
   const load = async () => {
     try { const sn = await getDocs(collection(db, 'committees')); setList(sn.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order)); }
     catch (e) { setList([]); notify('تعذّر تحميل اللجان: ' + (e.code || e.message), true); }
@@ -70,7 +74,34 @@ export default function CommitteesView({ canEdit, notify }) {
     XLSX.utils.book_append_sheet(wb, ws, 'الهيكل الإداري');
     XLSX.writeFile(wb, 'الهيكل الإداري.xlsx');
   }
+  async function run(action, msg) {
+    try { await action(); notify(msg); await load(); }
+    catch (x) { notify('تعذّر الحفظ: ' + (x.code || x.message), true); }
+  }
+  function askName(title, current = '') {
+    const name = t(prompt(title, current));
+    if (!name || name === current) return null;
+    if (list.some((c) => c.name === name)) { notify('توجد لجنة بهذا الاسم', true); return null; }
+    return name;
+  }
+  function addCommittee() {
+    const name = askName('اسم اللجنة الجديدة'); if (!name) return;
+    const id = 'c' + Date.now(), order = Math.max(-1, ...list.map((c) => c.order)) + 1;
+    run(async () => { await setDoc(doc(db, 'committees', id), { name, order, members: [] }); setOpen(id); }, 'تمت إضافة اللجنة ✓');
+  }
+  function renameCommittee(c) {
+    const name = askName('الاسم الجديد للجنة', c.name);
+    if (name) run(() => updateDoc(doc(db, 'committees', c.id), { name }), 'تم تعديل الاسم ✓');
+  }
+  function removeCommittee(c) {
+    if (confirm(`حذف «${c.name}» مع أعضائها (${c.members.length})؟ لا يمكن التراجع.`)) run(async () => { await deleteDoc(doc(db, 'committees', c.id)); setOpen(null); }, 'تم حذف اللجنة ✓');
+  }
   const all = list || [];
+  // رقم سجل متسلسل لكل عضو، بنفس ترتيب ملف التصدير
+  let serial = 0;
+  const records = all.flatMap((c) => c.members.map((m, i) => ({ c, m, i, no: ++serial })));
+  const q = norm(query);
+  const found = q ? records.filter((r) => norm([r.m.name, r.m.idNo, r.m.mobile, r.m.role, r.c.name].join(' ')).includes(q)) : [];
   const admin = all.find((c) => c.name.includes('الادارية') || c.name.includes('الإدارية'));
   const dataC = all.find((c) => c.name.includes('البيانات'));
   const lead = [
@@ -80,44 +111,52 @@ export default function CommitteesView({ canEdit, notify }) {
   ].filter(([, m]) => m);
   const others = all;
   const shown = others.find((c) => c.id === open);
+  const card = ({ c, m, i, no }) => (
+          <article key={c.id + i}>
+            <header><span className="orgNo">{no}</span><b>{m.name}</b><em>{m.role}</em>{q && <em>{c.name}</em>}
+              {canEdit && <span className="orgTools">
+                <button type="button" onClick={() => setForm({ cid: c.id, index: i, title: 'تعديل ' + m.name, m: { ...m } })}>تعديل</button>
+                <button type="button" onClick={() => setForm({ cid: c.id, index: i, title: 'استبدال ' + m.name, m: { role: m.role } })}>استبدال</button>
+                <button type="button" className="danger" disabled={busy} onClick={() => remove(c, i)}>حذف</button>
+              </span>}
+            </header>
+            <dl>{COLS.slice(2).filter(([k]) => m[k]).map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{m[k]}</dd></div>)}</dl>
+          </article>);
   return (<>
     <div className="pageHead"><h2>الهيكل الإداري {list && <span className="count">{list.length}</span>}</h2>
       <div className="orgActions">
         {all.length > 0 && <button type="button" className="btn" onClick={exportXlsx}>تصدير Excel</button>}
+        {canEdit && list && <button type="button" className="btn" onClick={addCommittee}>إضافة لجنة</button>}
         {canEdit && <label className="btn">رفع ملف الهيكل (Excel)<input type="file" accept=".xlsx" hidden onChange={pick} /></label>}
       </div></div>
     {!list && <p className="note">جارٍ التحميل…</p>}
     {list && !list.length && <p className="note">لا توجد لجان بعد. يرفع مدير المنطقة ملف Excel من زر «رفع ملف الهيكل».</p>}
-    {lead.length > 0 && (
+    {all.length > 0 && <input type="search" className="orgSearch" aria-label="بحث عن عضو" placeholder={`ابحث بالاسم أو الهوية أو الجوال… (${records.length} سجل)`} value={query} onChange={(e) => setQuery(e.target.value)} />}
+    {q && <section className="orgPanel"><h3>نتائج البحث: {found.length}</h3>{found.map(card)}</section>}
+    {!q && lead.length > 0 && (
       <section className="orgLead" aria-label="الإدارة">
         {lead.map(([title, m]) => (
           <div key={title} className="orgBoss"><small>{title}</small><b>{m.name}</b>{m.mobile && <a href={'tel:' + m.mobile} dir="ltr">{m.mobile}</a>}</div>
         ))}
       </section>)}
-    <div className="orgGrid">
+    {!q && <div className="orgGrid">
       {others.map((c) => {
         const head = c.members.find((m) => m.role.includes('ممثل'));
         return (
           <button key={c.id} type="button" className="orgCard" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
-            <b>{c.name}</b><span>{head ? head.name : 'بدون ممثل'}</span><small>عدد الأعضاء: {c.members.length}</small>
+            <i>{others.indexOf(c) + 1}</i><b>{c.name}</b><span>{head ? head.name : 'بدون ممثل'}</span><small>عدد الأعضاء: {c.members.length}</small>
           </button>);
       })}
-    </div>
-    {shown && (
+    </div>}
+    {!q && shown && (
       <section className="orgPanel">
         <h3>{shown.name}</h3>
         {canEdit && <button type="button" className="btn" onClick={() => setForm({ cid: shown.id, index: -1, title: 'إضافة عضو', m: { role: 'عضو' } })}>إضافة عضو</button>}
-        {shown.members.map((m, i) => (
-          <article key={i}>
-            <header><b>{m.name}</b><em>{m.role}</em>
-              {canEdit && <span className="orgTools">
-                <button type="button" onClick={() => setForm({ cid: shown.id, index: i, title: 'تعديل ' + m.name, m: { ...m } })}>تعديل</button>
-                <button type="button" onClick={() => setForm({ cid: shown.id, index: i, title: 'استبدال ' + m.name, m: { role: m.role } })}>استبدال</button>
-                <button type="button" className="danger" disabled={busy} onClick={() => remove(shown, i)}>حذف</button>
-              </span>}
-            </header>
-            <dl>{COLS.slice(2).filter(([k]) => m[k]).map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{m[k]}</dd></div>)}</dl>
-          </article>))}
+        {canEdit && <span className="orgTools">
+          <button type="button" onClick={() => renameCommittee(shown)}>تعديل اسم اللجنة</button>
+          <button type="button" className="danger" onClick={() => removeCommittee(shown)}>حذف اللجنة</button>
+        </span>}
+        {records.filter((r) => r.c.id === shown.id).map(card)}
       </section>)}
     {form && (
       <div className="orgModal" role="dialog" aria-modal="true" aria-label={form.title}>
