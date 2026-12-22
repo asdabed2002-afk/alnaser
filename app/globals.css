@@ -145,3 +145,6 @@ code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all
 .orgCard:hover,.orgCard[aria-expanded=true]{background:#17362a;color:#fff}.orgCard:hover b,.orgCard[aria-expanded=true] b{color:#fff}.orgCard:hover i,.orgCard[aria-expanded=true] i{color:#d9bd87}
 .orgPanel{border-color:#e4dccb;border-radius:6px}.orgPanel>.btn{margin-inline-end:8px}.orgPanel>.orgTools{display:inline-flex}
 .orgNo{min-width:28px;height:28px;border-radius:50%;background:#17362a;color:#e6cf9f;display:grid;place-items:center;font-size:12.5px}
+.siteRep{background:#fffdf9;border:1px solid #e4dccb;border-top:3px solid #b8955a;border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.siteRep header{display:flex;gap:10px;align-items:center}.siteRep header div{display:flex;flex-direction:column}.siteRep b{color:#17362a}.siteRep small{opacity:.65}.siteRep p{margin:6px 0 0}.siteRep>a{align-self:flex-start}
+.siteRep .orgTools{margin:6px 0 0;align-items:center}.siteRep .orgTools a{font-size:13px}

@@ -13,6 +13,7 @@ import ImportView from '../components/ImportView';
 import WipeSites from '../components/WipeSites';
 import CommitteesView from '../components/CommitteesView';
 import ReportsView from '../components/ReportsView';
+import DelegatesView from '../components/DelegatesView';
 import { healFamily } from '../lib/importer';
 
 const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مسؤول موقع' };
@@ -140,6 +141,7 @@ export default function Page() {
   const NAV = [
     ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
     ['equipment', 'المعدات والتعهدات', ['admin', 'data', 'site']], ['committees', 'الهيكل الإداري', ['admin', 'data']],
+    ['delegates', 'مندوبو المواقع', ['admin', 'data']],
     ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['admin', 'data']], ['users', 'المستخدمون', ['admin']],
   ].filter((x) => x[2].includes(role));
   const mySite = isSiteRole ? (sitesView[profile.siteId] || { id: profile.siteId, name: profile.siteName || 'موقعي', list: [] }) : null;
@@ -162,6 +164,7 @@ export default function Page() {
         : <SitesGrid sites={Object.values(sitesView)} onOpen={setOpenSite} actions={actions} />)}
       {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
       {tab === 'import' && role === 'admin' && <WipeSites onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم حذف المواقع والأسر ✓'); }} />}
+      {tab === 'delegates' && staff && <DelegatesView canEdit={role === 'admin'} notify={notify} />}
       {tab === 'committees' && staff && <CommitteesView canEdit={role === 'admin'} notify={notify} />}
       {tab === 'reports' && staff && <ReportsView sites={Object.values(sitesView)} ready={allReady} />}
       {SOON[tab] && <div className="card soonBox"><h2>{NAV.find((x) => x[0] === tab)?.[1]}</h2><p>{SOON[tab]}</p><p className="note">هذه الوحدة قيد البناء ولم تُفعَّل بعد.</p></div>}
