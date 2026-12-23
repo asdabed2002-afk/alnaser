@@ -4,6 +4,7 @@ import { collection, deleteDoc, doc, getDocs, setDoc, writeBatch } from 'firebas
 import * as XLSX from 'xlsx';
 import { db } from '../lib/firebase';
 import { phone } from '../lib/importer';
+import { saveExcel } from '../lib/excel';
 
 // [المفتاح، العنوان في الواجهة، عنوان العمود في ملف Excel]
 const COLS = [['name', 'اسم الموقع', 'Site name Arabic'], ['en', 'الاسم بالإنجليزية', 'Site name in Eng'], ['code', 'رمز الموقع', 'Site Code'], ['delegate', 'المندوب', 'FP name'], ['mobile', 'الجوال', 'phone FP'], ['hhs', 'الأسر', 'HHs'], ['people', 'الأفراد', 'Individuals'], ['type', 'نوع الموقع', 'Site Type'], ['status', 'الحالة', 'Ste status'], ['location', 'الإحداثيات', 'Location']];
@@ -56,9 +57,7 @@ export default function DelegatesView({ canEdit, notify }) {
     run(() => setDoc(doc(db, 'delegates', id || 'd' + Date.now()), m), 'تم الحفظ ✓');
   }
   function exportXlsx() {
-    const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([COLS.map((c) => c[2]), ...list.map((d) => COLS.map(([k]) => d[k] || ''))]), 'المندوبون');
-    XLSX.writeFile(wb, 'مندوبو المواقع.xlsx');
+    saveExcel('مندوبو المواقع.xlsx', [{ name: 'مندوبو المواقع', head: COLS.map((c) => c[2]), rows: list.map((d) => COLS.map(([k]) => d[k])) }]).catch((e) => notify('تعذّر التصدير: ' + e.message, true));
   }
   const all = list || [];
   const shown = all.map((d, i) => ({ ...d, no: i + 1 })).filter((d) => `${d.name} ${d.en} ${d.code} ${d.delegate} ${d.mobile}`.toLowerCase().includes(query.trim().toLowerCase()));

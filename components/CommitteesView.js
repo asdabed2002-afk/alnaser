@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { collection, doc, deleteDoc, getDocs, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import * as XLSX from 'xlsx';
 import { db } from '../lib/firebase';
+import { saveExcel } from '../lib/excel';
 
 const COLS = [['name', 'الاسم'], ['role', 'التمثيل'], ['idNo', 'رقم الهوية'], ['mobile', 'واتساب'], ['degree', 'المؤهل'], ['age', 'العمر'], ['sex', 'الجنس'], ['home', 'السكن الحالي'], ['origin', 'السكن الأصلي'], ['disability', 'إعاقة'], ['residency', 'مقيم/نازح']];
 const t = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
@@ -79,11 +80,7 @@ export default function CommitteesView({ canEdit, notify }) {
     let n = 0;
     const head = ['#', 'اسم اللجنة', 'الاسم', 'رقم الهوية', 'واتساب', 'التمثيل', 'المؤهل', 'العمر', 'الجنس', 'السكن الحالي', 'السكن الأصلي', 'الديانة', 'إعاقة', 'مقيم / نازح'];
     const rows = list.flatMap((c) => c.members.map((m) => [++n, c.name, m.name, m.idNo, m.mobile, m.role, m.degree, m.age, m.sex, m.home, m.origin, '', m.disability, m.residency]));
-    const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
-    ws['!cols'] = head.map((_, i) => ({ wch: i === 1 || i === 2 ? 30 : 15 }));
-    const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-    XLSX.utils.book_append_sheet(wb, ws, 'الهيكل الإداري');
-    XLSX.writeFile(wb, 'الهيكل الإداري.xlsx');
+    saveExcel('الهيكل الإداري.xlsx', [{ name: 'الهيكل الإداري', head, rows }]).catch((e) => notify('تعذّر التصدير: ' + e.message, true));
   }
   async function run(action, msg) {
     try { await action(); notify(msg); await load(); }

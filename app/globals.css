@@ -148,3 +148,9 @@ code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all
 .siteRep{background:#fffdf9;border:1px solid #e4dccb;border-top:3px solid #b8955a;border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:6px}
 .siteRep header{display:flex;gap:10px;align-items:center}.siteRep header div{display:flex;flex-direction:column}.siteRep b{color:#17362a}.siteRep small{opacity:.65}.siteRep p{margin:6px 0 0}.siteRep>a{align-self:flex-start}
 .siteRep .orgTools{margin:6px 0 0;align-items:center}.siteRep .orgTools a{font-size:13px}
+.sitesHero{display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(135deg,#1d4534,#0d211a);border-radius:8px;border-bottom:3px solid #b8955a;margin-bottom:18px}
+.sitesHero div{padding:22px 10px;text-align:center;color:#fff}.sitesHero b{display:block;font-size:30px}.sitesHero span{color:#d9bd87;font-size:13px}
+.siteCard.lux{border:1px solid #e4dccb;border-radius:8px;background:#fffdf9}.siteCard.lux::before{height:4px;background:#b8955a}
+.siteCard.lux:hover{border-color:#b8955a}.siteCard.lux .av{background:#17362a;color:#e6cf9f;border-radius:50%;font-size:15px}
+.siteCard.lux strong{font-size:17px;color:#17362a}.siteCard.lux .metrics b{color:#17362a}.siteCard.lux .meter i{background:linear-gradient(90deg,#b8955a,#17362a)}
+@media(max-width:600px){.sitesHero{grid-template-columns:repeat(2,1fr)}}
