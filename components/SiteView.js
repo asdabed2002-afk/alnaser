@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { FLAGS } from '../lib/importer';
-import { exportFamilies, exportPdf } from '../lib/exporter';
+import { exportPdf } from '../lib/exporter';
 import { Icon } from './Icons';
 import FamilyForm from './FamilyForm';
+import { exportForma } from '../lib/forma';
 
 const n = (v) => (Number.isFinite(v) ? v : 0);
 const fmt = (v) => Number(v).toLocaleString('en');
@@ -28,7 +29,7 @@ function computeStats(list) {
   };
 }
 
-export default function SiteView({ site, all, onBack, actions, loading }) {
+export default function SiteView({ site, all, onBack, actions, loading, canRename }) {
   const [q, setQ] = useState(''); const [filter, setFilter] = useState('all'); const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(null); // { family, mode, queue }
   const s = useMemo(() => computeStats(site.list), [site.list]);
@@ -40,6 +41,11 @@ export default function SiteView({ site, all, onBack, actions, loading }) {
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const rows = shown.slice(page * PAGE, page * PAGE + PAGE);
 
+  async function rename() {
+    const name = prompt('الاسم الجديد للموقع', site.name)?.replace(/\s+/g, ' ').trim();
+    if (!name || name === site.name) return;
+    try { await actions.renameSite(site.id, site.name, name); actions.notify('تم تعديل اسم الموقع ✓'); } catch (e) { actions.notify('تعذّر التعديل: ' + (e.code || e.message), true); }
+  }
   const openEdit = (f) => setEditing({ family: f, mode: f.needsReview ? 'review' : 'full', queue: f.needsReview ? shown.filter((x) => x.needsReview).map((x) => x._id) : [] });
   const openNew = () => setEditing({ family: { siteId: site.id, siteName: site.name, ages: {}, flags: [] }, mode: 'full', queue: [] });
 
@@ -59,9 +65,9 @@ export default function SiteView({ site, all, onBack, actions, loading }) {
   }
   const startReview = () => { const q2 = site.list.filter((f) => f.needsReview); if (q2.length) setEditing({ family: q2[0], mode: 'review', queue: q2.map((x) => x._id) }); };
 
-  return (<>
+  return (<div className="siteView">
     <div className="pageHead">
-      <div>{onBack && <button className="link" onClick={onBack}><Icon n="back" s={16} /> كل المواقع</button>}<h2>{site.name}</h2></div>
+      <div>{onBack && <button className="link" onClick={onBack}><Icon n="back" s={16} /> كل المواقع</button>}<h2>{site.name}</h2>{canRename && <button type="button" className="renameBtn" onClick={rename}><Icon n="edit" s={14} /> تعديل اسم الموقع</button>}</div>
       <div className="row">
         {s.review > 0 && <button className="btn warnBtn" onClick={startReview}><Icon n="alert" s={16} /> ابدأ مراجعة {fmt(s.review)} سجل</button>}
         <button className="btn" onClick={openNew}><Icon n="plus" s={16} /> إضافة أسرة</button>
@@ -93,7 +99,7 @@ export default function SiteView({ site, all, onBack, actions, loading }) {
           {[['all', 'الكل'], ['review', 'بحاجة مراجعة'], ['ok', 'سليم']].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
         </div>
         <span style={{ flex: 1 }} />
-        <button className="btn ghost sm" disabled={!shown.length} onClick={() => exportFamilies(shown, `${site.name}.xlsx`)}>Excel</button>
+        <button className="btn ghost sm" disabled={!shown.length} onClick={() => exportForma(shown, `${site.name}.xlsx`).catch((e) => actions.notify('تعذّر التصدير: ' + e.message, true))}>Excel (فورمة المؤسسة)</button>
         <button className="btn ghost sm" disabled={!shown.length} onClick={() => exportPdf(shown, `كشف أسر ${site.name}`)}>PDF</button>
       </div>
       <div className="tbl"><table>
@@ -118,5 +124,5 @@ export default function SiteView({ site, all, onBack, actions, loading }) {
 
     {editing && <FamilyForm key={editing.family._id || 'new'} family={editing.family} all={all} mode={editing.mode}
       onSave={actions.save} onSaved={saved} onNext={advance} onClose={() => setEditing(null)} />}
-  </>);
+  </div>);
 }

@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from './Icons';
+import { siteIdOf } from '../lib/importer';
 const n = (v) => (Number.isFinite(v) ? v : 0);
 const fmt = (v) => Number(v).toLocaleString('en');
 
@@ -11,7 +12,7 @@ export default function SitesGrid({ sites, onOpen, actions }) {
   async function add(e) {
     e.preventDefault(); const t = name.trim(); if (!t) return;
     if (sites.some((s) => s.name === t)) return actions.notify('هذا الموقع موجود', true);
-    try { await actions.addSite(t); setName(''); actions.notify('تمت إضافة الموقع ✓'); } catch { actions.notify('تعذّرت الإضافة', true); }
+    try { await actions.addSite(t, sites.some((s) => s.id === siteIdOf(t))); setName(''); actions.notify('تمت إضافة الموقع ✓'); } catch { actions.notify('تعذّرت الإضافة', true); }
   }
   async function del(s) {
     if (!confirm(`حذف الموقع «${s.name}»؟`)) return;

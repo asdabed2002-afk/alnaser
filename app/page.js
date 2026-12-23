@@ -4,6 +4,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { siteIdOf } from '../lib/importer';
+import { writeBatch } from 'firebase/firestore';
 import { Icon } from '../components/Icons';
 import Logo from '../components/Logo';
 import Login from '../components/Login';
@@ -128,7 +129,18 @@ export default function Page() {
         return ref.id;
       },
       async remove(id) { setFamilies((l) => l.filter((f) => f._id !== id)); deleteDoc(doc(db, 'families', id)).catch(fail('الحذف')); },
-      async addSite(name) { const id = siteIdOf(name); setSiteDocs((l) => [...l, { id, name, stats: { families: 0, people: 0, review: 0 } }]); fresh.current.add(id); setDoc(doc(db, 'sites', id), { name, stats: { families: 0, people: 0, review: 0 }, updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
+      async renameSite(id, oldName, name) {
+        const [sites, fams] = await Promise.all([getDocs(collection(db, 'sites')), getDocs(query(collection(db, 'families'), where('siteId', '==', id)))]);
+        if (sites.docs.some((d) => d.id !== id && d.data().name === name)) throw new Error('يوجد موقع بهذا الاسم');
+        const refs = fams.docs.map((d) => d.ref);
+        for (let i = 0; i < refs.length; i += 400) { const b = writeBatch(db); refs.slice(i, i + 400).forEach((r) => b.update(r, { siteName: name })); await b.commit(); }
+        await updateDoc(doc(db, 'sites', id), { name, updatedAt: serverTimestamp() });
+        // مندوب الموقع مربوط بالاسم (يعدّله المدير فقط)
+        try { const reps = await getDocs(query(collection(db, 'delegates'), where('name', '==', oldName))); await Promise.all(reps.docs.map((d) => updateDoc(d.ref, { name }))); } catch {}
+        setSiteDocs((l) => l.map((x) => (x.id === id ? { ...x, name } : x)));
+        setFamilies((l) => l.map((f) => (f.siteId === id ? { ...f, siteName: name } : f)));
+      },
+      async addSite(name, taken) { const id = siteIdOf(taken ? name + Date.now() : name); setSiteDocs((l) => [...l, { id, name, stats: { families: 0, people: 0, review: 0 } }]); fresh.current.add(id); setDoc(doc(db, 'sites', id), { name, stats: { families: 0, people: 0, review: 0 }, updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
       async removeSite(id) { setSiteDocs((l) => l.filter((x) => x.id !== id)); deleteDoc(doc(db, 'sites', id)).catch(fail('حذف الموقع')); },
     };
   }, [notify, loadSites]);
@@ -160,7 +172,7 @@ export default function Page() {
       {!online && <div className="offline">لا يوجد اتصال بالإنترنت. تعديلاتك تُحفظ على جهازك وتُرسل تلقائياً عند عودة الاتصال.</div>}
       {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={actions} loading={siteLoading(mySite.id)} />}
       {tab === 'sites' && !isSiteRole && (current
-        ? <SiteView site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} />
+        ? <SiteView canRename={staff} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} />
         : <SitesGrid sites={Object.values(sitesView)} onOpen={setOpenSite} actions={actions} />)}
       {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
       {tab === 'import' && role === 'admin' && <WipeSites onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم حذف المواقع والأسر ✓'); }} />}

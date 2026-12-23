@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, getDocs, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { prepare, siteIdOf } from '../lib/importer';
 
@@ -17,8 +17,11 @@ export default function ImportView({ existing, ready, onDone }) {
     setBusy(true); setMsg('');
     try {
       const batchId = Date.now().toString(36); const ops = [];
-      prep.sites.forEach((name) => ops.push({ ref: doc(db, 'sites', siteIdOf(name)), data: { name, stats: null, updatedAt: serverTimestamp() }, merge: true }));
-      prep.fams.forEach((f) => ops.push({ ref: doc(collection(db, 'families')), data: { ...f, siteId: siteIdOf(f.siteName || 'غير محدد'), importBatch: batchId, createdAt: serverTimestamp() } }));
+      // ربط الأسماء بالمواقع الموجودة (قد يكون اسم موقع قد عُدّل)
+      const found = (await getDocs(collection(db, 'sites'))).docs.map((d) => ({ id: d.id, name: d.data().name }));
+      const idOf = (name) => found.find((s) => s.name === name)?.id || siteIdOf(found.some((s) => s.id === siteIdOf(name)) ? name + '#2' : name);
+      prep.sites.forEach((name) => ops.push({ ref: doc(db, 'sites', idOf(name)), data: { name, stats: null, updatedAt: serverTimestamp() }, merge: true }));
+      prep.fams.forEach((f) => ops.push({ ref: doc(collection(db, 'families')), data: { ...f, siteId: idOf(f.siteName || 'غير محدد'), importBatch: batchId, createdAt: serverTimestamp() } }));
       for (let i = 0; i < ops.length; i += 400) {
         const b = writeBatch(db);
         ops.slice(i, i + 400).forEach((o) => (o.merge ? b.set(o.ref, o.data, { merge: true }) : b.set(o.ref, o.data)));
