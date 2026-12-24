@@ -18,7 +18,7 @@ export default function Login() {
   }
   return (<div className="loginPage">
     <section className="hero">
-      <div className="heroBrand"><Logo size={72} /><div><h2>لجنة النصر الغربي - اكتد</h2><span className="chip">لوحة إدارة النظام</span></div></div>
+      <div className="heroBrand"><Logo size={72} /><div><h2>منطقة غرب النصر</h2><span className="chip">لوحة إدارة النظام</span></div></div>
       <h1>أهلاً بعودتك،<br />إدارة أدقّ.. وعطاء أوسع</h1>
       <p>نظام متكامل لإدارة الأسر والمواقع واللجان، وتنظيم المساعدات وإصدار الكشوفات والتقارير — بكل سهولة ودقة.</p>
       <div className="feats">{FEATS.map(([i, t]) => <div key={t}><span className="fi"><Icon n={i} s={20} /></span>{t}</div>)}</div>

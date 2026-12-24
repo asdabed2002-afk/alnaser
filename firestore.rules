@@ -34,17 +34,16 @@ service cloud.firestore {
       allow create: if isAdmin() || ownSite(request.resource.data.siteId);
       allow update, delete: if isAdmin() || ownSite(resource.data.siteId);
     }
+    // أعضاء اللجان: بيانات شخصية (هوية وجوال) فلا يراها إلا المدير ولجنة البيانات
+    match /committeeMembers/{id} {
+      allow read, write: if isAdmin() || isData();
+    }
     match /committees/{id} {
       allow read: if isAdmin() || isData();
       allow write: if isAdmin();
       match /{sub=**} {
-        allow read: if isAdmin() || isData();
-        allow write: if isAdmin() || isData();
+        allow read, write: if isAdmin() || isData();
       }
-    }
-    match /delegates/{id} {
-      allow read: if isAdmin() || isData();
-      allow write: if isAdmin();
     }
     match /auditLog/{id} {
       allow create: if signedIn();
