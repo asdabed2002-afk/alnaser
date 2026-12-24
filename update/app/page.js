@@ -6,6 +6,7 @@ import { auth, db, missingEnv } from '../lib/firebase';
 import { calcStats, STAT_KEYS } from '../lib/stats';
 import Dashboard from '../components/Dashboard';
 import FindFamilies from '../components/FindFamilies';
+import { saveExcel } from '../lib/excel';
 import UsersView from '../components/UsersView';
 import { siteIdOf } from '../lib/importer';
 import { writeBatch } from 'firebase/firestore';
@@ -147,6 +148,16 @@ export default function Page() {
         setFamilies((l) => l.map((f) => (f.siteId === id ? { ...f, siteName: name } : f)));
       },
       async addSite(name, taken) { const id = siteIdOf(taken ? name + Date.now() : name); setSiteDocs((l) => [...l, { id, name, stats: calcStats([]) }]); fresh.current.add(id); setDoc(doc(db, 'sites', id), { name, stats: calcStats([]), updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
+      async deleteSite(id, name) {
+        const snap = await getDocs(query(collection(db, 'families'), where('siteId', '==', id)));
+        // نسخة احتياطية قبل الحذف
+        if (snap.size) await saveExcel(`نسخة احتياطية - ${name}.xlsx`, [{ name, head: ['#', 'رب الأسرة', 'رقم الهوية', 'الزوج/ة', 'هوية الزوج/ة', 'الجوال', 'عدد الأفراد', 'الإقامة'],
+          rows: snap.docs.map((d, i) => { const f = d.data(); return [i + 1, f.headName, f.idNo, f.spouseName, f.spouseId, f.mobile, f.members, f.residency]; }) }]);
+        for (let i = 0; i < snap.docs.length; i += 400) { const b = writeBatch(db); snap.docs.slice(i, i + 400).forEach((d) => b.delete(d.ref)); await b.commit(); }
+        await deleteDoc(doc(db, 'sites', id));
+        fresh.current.delete(id);
+        setFamilies((l) => l.filter((f) => f.siteId !== id)); setSiteDocs((l) => l.filter((x) => x.id !== id));
+      },
       async removeSite(id) { setSiteDocs((l) => l.filter((x) => x.id !== id)); deleteDoc(doc(db, 'sites', id)).catch(fail('حذف الموقع')); },
     };
   }, [notify, loadSites]);
@@ -178,7 +189,7 @@ export default function Page() {
           <Icon n={id} /><span>{label}</span>{SOON[id] && <em>قريباً</em>}</button>))}</nav>
       <div className="me"><small>{user.email}</small><button onClick={() => signOut(auth)}><Icon n="out" s={16} /> خروج</button></div>
     </aside>
-    <main>
+    <main data-tab={tab === 'sites' && !current && !isSiteRole ? 'sites' : tab}>
       <GlobalSearch profile={profile} role={role} onChoose={(item) => {
         setSearchTarget(item.searchTerm || item.title);
         if (item.type === 'family' || item.type === 'site') { setTab('sites'); setOpenSite(item.siteId || item.id); }
@@ -192,7 +203,7 @@ export default function Page() {
       {tab === 'sites' && !isSiteRole && (current
         ? <SiteView canRename={staff} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} initialSearch={searchTarget} />
         : <SitesGrid sites={Object.values(sitesView)} onOpen={(id) => { setSearchTarget(''); setOpenSite(id); }} actions={actions}
-          finder={<FindFamilies families={families} ready={allReady} onNeed={loadAll} onOpen={(id, term) => { setSearchTarget(term); setOpenSite(id); }} />} />)}
+          canDelete={role === 'admin'} finder={(onTerm) => <FindFamilies onTerm={onTerm} families={families} ready={allReady} onNeed={loadAll} onOpen={(id, term) => { setSearchTarget(term); setOpenSite(id); }} />} />)}
       {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
       {tab === 'import' && role === 'admin' && <WipeSites onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم حذف المواقع والأسر ✓'); }} />}
       {tab === 'delegates' && staff && <DelegatesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}

@@ -5,31 +5,31 @@ import { siteIdOf } from '../lib/importer';
 const n = (v) => (Number.isFinite(v) ? v : 0);
 const fmt = (v) => Number(v).toLocaleString('en');
 
-export default function SitesGrid({ sites, onOpen, actions , finder }) {
-  const [name, setName] = useState('');
+export default function SitesGrid({ sites, onOpen, actions, finder, canDelete }) {
   const [query, setQuery] = useState('');
   const total = (k) => sites.reduce((a, s) => a + n(s.stats ? s.stats[k] : k === 'families' ? s.list.length : k === 'people' ? s.list.reduce((x, f) => x + n(f.members), 0) : s.list.filter((f) => f.needsReview).length), 0);
-  async function add(e) {
-    e.preventDefault(); const t = name.trim(); if (!t) return;
+  async function add() {
+    const t = prompt('اسم الموقع الجديد')?.replace(/\s+/g, ' ').trim(); if (!t) return;
     if (sites.some((s) => s.name === t)) return actions.notify('هذا الموقع موجود', true);
-    try { await actions.addSite(t, sites.some((s) => s.id === siteIdOf(t))); setName(''); actions.notify('تمت إضافة الموقع ✓'); } catch { actions.notify('تعذّرت الإضافة', true); }
+    try { await actions.addSite(t, sites.some((s) => s.id === siteIdOf(t))); actions.notify('تمت إضافة الموقع ✓'); } catch { actions.notify('تعذّرت الإضافة', true); }
   }
   async function del(s) {
-    if (!confirm(`حذف الموقع «${s.name}»؟`)) return;
-    try { await actions.removeSite(s.id); actions.notify('تم حذف الموقع'); } catch { actions.notify('تعذّر الحذف', true); }
+    if (prompt(`سيتم حذف «${s.name}» مع كل أسره نهائياً. للتأكيد اكتب: حذف`) !== 'حذف') return;
+    try { await actions.deleteSite(s.id, s.name); actions.notify('تم حذف الموقع ✓'); } catch (e) { actions.notify('تعذّر الحذف: ' + (e.code || e.message), true); }
   }
+  // خانة واحدة: إذا طابق النص اسم موقع نعرضه، وإلا تبقى كل المواقع (البحث عن شخص)
+  const match = sites.filter((s) => s.name.includes(query.trim()));
+  const visible = match.length ? match : sites;
   return (<>
     <div className="pageHead"><h2>المواقع <span className="count">{sites.length}</span></h2>
-      <form className="row" onSubmit={add}><input className="search" placeholder="اسم موقع جديد" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn"><Icon n="plus" s={16} /> إضافة موقع</button></form></div>
+      <button type="button" className="btn" onClick={add}><Icon n="plus" s={16} /> إضافة موقع</button></div>
     {!sites.length && <p className="note">لا توجد مواقع بعد. أضف موقعاً أو استورد ملف Excel.</p>}
     {sites.length > 0 && <>
       <div className="sitesHero">{[['موقع', sites.length], ['أسرة', total('families')], ['فرد', total('people')], ['للمراجعة', total('review')]].map(([l, v]) => <div key={l}><b>{fmt(v)}</b><span>{l}</span></div>)}</div>
-      {finder}
-      <input type="search" className="orgSearch" aria-label="بحث عن موقع" placeholder="ابحث عن موقع…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      {finder(setQuery)}
     </>}
     <div className="grid">
-      {sites.filter((s) => s.name.includes(query.trim())).sort((a, b) => a.name.localeCompare(b.name, 'ar')).map((s, i) => {
+      {[...visible].sort((a, b) => a.name.localeCompare(b.name, 'ar')).map((s, i) => {
         const st = s.stats || (s.list.length ? { families: s.list.length, people: s.list.reduce((t, f) => t + n(f.members), 0), review: s.list.filter((f) => f.needsReview).length } : null);
         const total = st ? st.families : 0; const people = st ? st.people : 0; const review = st ? st.review : 0;
         const pct = total ? Math.round(((total - review) / total) * 100) : 0;
@@ -41,7 +41,7 @@ export default function SitesGrid({ sites, onOpen, actions , finder }) {
               <div className="meterTxt"><span>{pct}% سجلات سليمة</span>{review > 0 ? <span className="pill">{fmt(review)} للمراجعة</span> : <span className="pill ok">مكتمل ✓</span>}</div></>)
               : <div className="meterTxt"><span>لا توجد أسر بعد</span></div>}
           </button>
-          {st && total === 0 && <button className="iconBtn dangerI delSite" onClick={() => del(s)} title="حذف الموقع"><Icon n="trash" s={16} /></button>}
+          {canDelete && <button className="iconBtn dangerI delSite" onClick={() => del(s)} title="حذف الموقع"><Icon n="trash" s={16} /></button>}
         </div>);
       })}
     </div>

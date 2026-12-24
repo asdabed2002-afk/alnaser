@@ -278,3 +278,7 @@ main>.pageHead .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,2
 .me{padding-top:8px;gap:6px}.me button{padding:5px}
 @media(max-height:720px){.me small{display:none}.side nav button{padding:3px 10px}}
 .sitesHero{border-radius:24px}
+
+/* في صفحة المواقع خانة بحث واحدة */
+main[data-tab=sites] .globalSearchTrigger{display:none}
+.siteCard .delSite{z-index:2}

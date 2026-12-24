@@ -16,7 +16,7 @@ function duplicates(families, by) {
     .sort((a, b) => b.cross - a.cross);
 }
 
-export default function FindFamilies({ families, ready, onNeed, onOpen }) {
+export default function FindFamilies({ families, ready, onNeed, onOpen, onTerm }) {
   const [term, setTerm] = useState('');
   const [mode, setMode] = useState(''); // '' | id | name
   const [limit, setLimit] = useState(30);
@@ -33,11 +33,11 @@ export default function FindFamilies({ families, ready, onNeed, onOpen }) {
     rows: groups.flatMap((g, n) => g.list.map((f) => [n + 1, f.headName, f.idNo, f.mobile, f.siteName, g.cross ? 'بين مواقع' : 'نفس الموقع'])) }]).catch((e) => alert('تعذّر التصدير: ' + e.message));
   return (
     <section className="finder" aria-label="البحث عن الأسر">
-      <h3>البحث عن اسم في كل المواقع</h3>
-      <input type="search" aria-label="اسم أو هوية أو جوال" placeholder="اكتب الاسم أو رقم الهوية أو الجوال…" value={term} onFocus={onNeed} onChange={(e) => { setTerm(e.target.value); setMode(''); setLimit(30); }} />
+      <h3>البحث</h3>
+      <input type="search" aria-label="اسم أو هوية أو جوال" placeholder="اسم شخص أو اسم موقع أو رقم هوية أو جوال…" value={term} onFocus={onNeed} onChange={(e) => { onTerm(e.target.value); setTerm(e.target.value); setMode(''); setLimit(30); }} />
       <div className="row">
-        <button type="button" className={'chipBtn' + (mode === 'id' ? ' on' : '')} onClick={() => { setTerm(''); toggle('id'); }}>المكرر برقم الهوية</button>
-        <button type="button" className={'chipBtn' + (mode === 'name' ? ' on' : '')} onClick={() => { setTerm(''); toggle('name'); }}>المكرر بالاسم</button>
+        <button type="button" className={'chipBtn' + (mode === 'id' ? ' on' : '')} onClick={() => { setTerm(''); onTerm(''); toggle('id'); }}>المكرر برقم الهوية</button>
+        <button type="button" className={'chipBtn' + (mode === 'name' ? ' on' : '')} onClick={() => { setTerm(''); onTerm(''); toggle('name'); }}>المكرر بالاسم</button>
         {groups.length > 0 && <button type="button" className="chipBtn" onClick={exportDup}>تصدير المكرر Excel</button>}
       </div>
       {!ready && (q || mode) && <p className="note">جارٍ تحميل كل السجلات…</p>}
