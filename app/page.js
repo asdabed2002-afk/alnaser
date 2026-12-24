@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { auth, db, missingEnv } from '../lib/firebase';
 import { siteIdOf } from '../lib/importer';
 import { Icon } from '../components/Icons';
 import Logo from '../components/Logo';
@@ -46,11 +46,14 @@ export default function Page() {
     window.addEventListener('online', u); window.addEventListener('offline', u);
     return () => { window.removeEventListener('online', u); window.removeEventListener('offline', u); };
   }, []);
-  useEffect(() => onAuthStateChanged(auth, async (u) => {
-    setUser(u || null);
-    if (u) { const s = await getDoc(doc(db, 'users', u.uid)); setProfile(s.exists() ? s.data() : { role: 'none' }); }
-    else setProfile(null);
-  }), []);
+  useEffect(() => {
+    if (!auth) { setUser(null); return; }
+    return onAuthStateChanged(auth, async (u) => {
+      setUser(u || null);
+      if (u) { const s = await getDoc(doc(db, 'users', u.uid)); setProfile(s.exists() ? s.data() : { role: 'none' }); }
+      else setProfile(null);
+    });
+  }, []);
 
   const role = profile?.role; const isSiteRole = role === 'site'; const staff = role === 'admin' || role === 'data';
   useEffect(() => { if (isSiteRole) setTab('sites'); }, [isSiteRole]);
@@ -143,6 +146,9 @@ export default function Page() {
     };
   }, [notify, loadSites]);
 
+  if (missingEnv.length) return (<div className="loginPage"><section className="formSide" style={{ gridColumn: '1 / -1' }}><div className="loginCard">
+    <h1>إعدادات Firebase غير مكتملة</h1><p className="note">هذه البيئة لا تصلها المتغيرات التالية. أضفها في Vercel (Settings ← Environment Variables) مع تفعيل Preview ثم أعد النشر:</p>
+    <ul dir="ltr" style={{ textAlign: 'left' }}>{missingEnv.map((k) => <li key={k}><code>{k}</code></li>)}</ul></div></section></div>);
   if (user === undefined) return <p className="note" style={{ padding: 24 }}>جارٍ التحميل…</p>;
   if (!user) return <Login />;
   if (profile && role === 'none')
