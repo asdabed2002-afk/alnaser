@@ -241,3 +241,31 @@ body{background:#f2f6f3 radial-gradient(#dfe8e2 1px,transparent 1px);background-
 @keyframes pulse{50%{opacity:.3}}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side{margin:8px;height:auto;border-radius:20px}.heroDash{padding:22px}.side nav button svg{padding:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== صفحة الموقع، الهيكل الإداري، المندوبون ===== */
+.pageHead{animation:rise .45s ease both}
+main>.pageHead,.siteView>.pageHead{background:radial-gradient(circle at 85% 0,rgba(84,160,120,.4),transparent 45%),linear-gradient(130deg,#1e3d2e,#2b5a43,#1a3427);color:#fff;border:0;border-radius:30px;padding:24px 30px;margin-bottom:20px;box-shadow:0 16px 36px rgba(24,60,44,.22)}
+main>.pageHead h2,.siteView>.pageHead h2{color:#fff;font-size:28px;margin:0}
+main>.pageHead .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);border-radius:99px}main>.pageHead .btn:hover{background:#fff;color:#1d4a35;transform:translateY(-2px)}
+.avatar{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:21px;font-weight:600;color:#fff;background:linear-gradient(135deg,#3b8a62,#1d4a35);box-shadow:0 8px 16px rgba(29,74,53,.25);transition:transform .3s}
+/* الموقع */
+.siteView .stat{border:1px solid #e3ebe6;border-radius:22px;background:#fff;transition:.25s;animation:rise .5s ease backwards}.siteView .stat:hover{transform:translateY(-5px);box-shadow:0 14px 28px rgba(20,56,40,.13)}
+.siteView .stat b{font-size:30px;color:#1d4a35}.siteView .stat.warn b{color:var(--warn)}
+.siteView .card{border:1px solid #e3ebe6;border-radius:24px;box-shadow:0 8px 24px rgba(20,56,40,.06)}.siteView h4{border:0;border-inline-start:5px solid #b8955a;border-radius:3px;padding:0 10px}
+.siteView th{background:#eef5f1;color:#1d4a35}.siteView tbody tr{transition:background .2s}.siteView tbody tr:hover{background:#f3f9f5}
+.siteView .btn,.siteView .iconBtn,.siteView input[type=search]{border-radius:99px}
+/* الهيكل الإداري */
+.orgLead{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;background:none;border:0;border-radius:0;overflow:visible}
+.orgBoss,.orgBoss:first-child{grid-column:auto;background:#fff;color:#14241d;border:1px solid #e3ebe6;border-radius:26px;align-items:center;text-align:center;padding:24px;animation:rise .5s ease backwards;transition:.25s}
+.orgBoss:hover{transform:translateY(-6px);box-shadow:0 18px 36px rgba(20,56,40,.14)}.orgBoss:hover .avatar,.siteRep:hover .avatar{transform:rotate(-8deg) scale(1.1)}
+.orgBoss .avatar{width:68px;height:68px;border-radius:50%;font-size:28px}.orgBoss small{color:#8a6a2f;background:#f6eedb;border-radius:99px;padding:3px 14px}.orgBoss b,.orgBoss:first-child b{font-size:17px}.orgBoss a,.orgBoss:first-child a{color:#2f7a57;align-self:center}
+.orgCard{border:1px solid #e3ebe6;border-radius:24px;background:#fff}.orgCard i{border:0;background:#eef5f1;color:#1d4a35;width:44px;height:44px;border-radius:14px;font-weight:600}
+.orgCard:hover,.orgCard[aria-expanded=true]{background:linear-gradient(135deg,#2f7a57,#1a3427)}.orgCard:hover i,.orgCard[aria-expanded=true] i{background:rgba(255,255,255,.16);color:#fff}
+.orgPanel{border:1px solid #e3ebe6;border-radius:24px;animation:rise .35s ease both;box-shadow:0 8px 24px rgba(20,56,40,.06)}
+.orgTools button,.siteRep .orgTools a,.orgCancel{border-radius:99px;transition:.2s}.orgTools button:hover{background:#eef5f1}
+.orgModal>div{border-radius:26px;animation:rise .25s ease both}
+/* المندوبون */
+.siteRep{background:#fff;border:1px solid #e3ebe6;padding:20px;animation:rise .5s ease backwards}.siteRep header b{font-size:16.5px}
+.siteRep p{font-weight:600}.contact{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f3f8f5;border-radius:99px;padding:6px 8px 6px 14px}
+.contact a{color:#1d4a35;text-decoration:none}.contact .wa{background:#1f8a55;color:#fff;border-radius:99px;padding:4px 14px}
+.siteRep .orgTools{border-top:1px solid #edf2ef;padding-top:10px}

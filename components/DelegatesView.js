@@ -77,9 +77,9 @@ export default function DelegatesView({ canEdit, notify, initialSearch = '' }) {
       <p className="note">إجمالي الأسر: {sum('hhs')}، إجمالي الأفراد: {sum('people')}</p>
       <div className="orgGrid">{shown.map((d) => (
         <article key={d.id} className="siteRep">
-          <header><span className="orgNo">{d.no}</span><div><b>{d.name}</b><small>{d.code}</small></div></header>
+          <header><span className="avatar">{(d.delegate || d.name || '؟').trim().charAt(0)}</span><div><b>{d.name}</b><small>{d.code}</small></div></header>
           <p>{d.delegate || 'لا يوجد مندوب'}</p>
-          {d.mobile && <a href={'tel:' + d.mobile} dir="ltr">{d.mobile}</a>}
+          {d.mobile && <div className="contact"><a href={'tel:' + d.mobile} dir="ltr">{d.mobile}</a><a className="wa" href={'https://wa.me/972' + d.mobile.replace(/^0/, '')} target="_blank" rel="noreferrer">واتساب</a></div>}
           <small>الأسر: {d.hhs || '—'}، الأفراد: {d.people || '—'}</small>
           <div className="orgTools">
             {d.location && <a href={'https://maps.google.com/?q=' + encodeURIComponent(d.location)} target="_blank" rel="noreferrer">الخريطة</a>}

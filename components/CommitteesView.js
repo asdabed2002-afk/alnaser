@@ -145,7 +145,7 @@ export default function CommitteesView({ canEdit, notify, initialSearch = '' }) 
     {!q && lead.length > 0 && (
       <section className="orgLead" aria-label="الإدارة">
         {lead.map(([title, m]) => (
-          <div key={title} className="orgBoss"><small>{title}</small><b>{m.name}</b>{m.mobile && <a href={'tel:' + m.mobile} dir="ltr">{m.mobile}</a>}</div>
+          <div key={title} className="orgBoss"><span className="avatar">{m.name.charAt(0)}</span><small>{title}</small><b>{m.name}</b>{m.mobile && <a href={'tel:' + m.mobile} dir="ltr">{m.mobile}</a>}</div>
         ))}
       </section>)}
     {!q && <div className="orgGrid">
