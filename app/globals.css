@@ -172,8 +172,6 @@ code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all
 .gsResults{overflow:auto;padding:8px}.gsHint{padding:24px 16px;text-align:center;color:#71817b;font-size:14px}.gsError{color:#b42318}.gsError button{border:0;background:none;color:#0f766e;text-decoration:underline;margin-inline-start:8px}
 .gsResult{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:12px;background:#fff;text-align:right;transition:.12s}.gsResult:hover{background:#f2f8f6}.gsType{flex:none;min-width:54px;text-align:center;padding:4px 7px;border-radius:8px;font-size:11px;font-weight:600;background:#e7f4f1;color:#0f766e}.gsType.site{background:#eef2ff;color:#4f46e5}.gsType.committee{background:#fff4df;color:#a15c07}.gsType.delegate{background:#f3eafe;color:#7e22ce}.gsResultText{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.gsResultText b{font-size:14px;color:#172b26}.gsResultText small{font-size:12px;color:#71817b;white-space:normal}.gsArrow{color:#9aaba4;font-size:18px}.gsFooter{padding:10px 16px;background:#f8faf9;border-top:1px solid #e9efec;color:#81918b;font-size:11px}
 @media(max-width:860px){.globalSearchTrigger{max-width:none;margin-bottom:16px}.gsOverlay{padding:5vh 10px 12px}.gsDialog{max-height:88vh}.globalSearchTrigger kbd{display:none}}
-<<<<<<< Updated upstream
-=======
 
 /* لوحة التحكم */
 h1,h2,h3,.kpi b,.tile b,.stat b,.metrics b,.brand strong{font-family:var(--f-head),'IBM Plex Sans Arabic',sans-serif}
@@ -206,4 +204,3 @@ h1,h2,h3,.kpi b,.tile b,.stat b,.metrics b,.brand strong{font-family:var(--f-hea
 .attnItem{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fffaf0;border:1px solid #f3dfae;border-radius:14px;padding:12px 16px}
 .attnItem b{display:block}.attnItem small{color:var(--muted);display:block;margin-bottom:6px}.mini{display:block;height:6px;width:150px;border-radius:99px;background:#f3dfae;overflow:hidden}.mini i{display:block;height:100%;background:var(--warn)}
 @media(max-width:600px){.barRow{grid-template-columns:100px 1fr 44px}.kpis{grid-template-columns:1fr 1fr}.kBody b{font-size:22px}.kIcon{width:40px;height:40px}}
->>>>>>> Stashed changes

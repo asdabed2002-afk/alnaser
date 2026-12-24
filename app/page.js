@@ -2,14 +2,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
-<<<<<<< Updated upstream
-import { auth, db } from '../lib/firebase';
-=======
 import { auth, db, missingEnv } from '../lib/firebase';
 import { calcStats, STAT_KEYS } from '../lib/stats';
 import Dashboard from '../components/Dashboard';
 import UsersView from '../components/UsersView';
->>>>>>> Stashed changes
 import { siteIdOf } from '../lib/importer';
 import { writeBatch } from 'firebase/firestore';
 import { Icon } from '../components/Icons';
@@ -29,18 +25,13 @@ const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانا
 const SOON = {
   nominations: 'طلبات الترشيح من المؤسسة، واختيار كل موقع لأسماء أسره، ومراجعتك وقبولك أو رفضك، وتتبع الاستلام.',
   equipment: 'سجل المعدات المسلَّمة لكل موقع (أدوات نظافة، سلالم، عربات، رمل، عدّة...) بالكمية والتاريخ والمستلم.',
-<<<<<<< Updated upstream
-  users: 'إنشاء حسابات مسؤولي المواقع واللجان وتحديد صلاحية كل واحد دون الحاجة لـ Firebase Console.',
-=======
->>>>>>> Stashed changes
 };
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
-const calc = (list) => ({ families: list.length, people: list.reduce((t, f) => t + (Number.isFinite(f.members) ? f.members : 0), 0), review: list.filter((f) => f.needsReview).length });
 
 export default function Page() {
   const [user, setUser] = useState(undefined);
   const [profile, setProfile] = useState(null);
-  const [tab, setTab] = useState('sites');
+  const [tab, setTab] = useState('dashboard');
   const [openSite, setOpenSite] = useState(null);
   const [families, setFamilies] = useState([]);
   const [siteDocs, setSiteDocs] = useState([]);
@@ -57,20 +48,12 @@ export default function Page() {
     window.addEventListener('online', u); window.addEventListener('offline', u);
     return () => { window.removeEventListener('online', u); window.removeEventListener('offline', u); };
   }, []);
-<<<<<<< Updated upstream
-  useEffect(() => onAuthStateChanged(auth, async (u) => {
-    setUser(u || null);
-    if (u) { const s = await getDoc(doc(db, 'users', u.uid)); setProfile(s.exists() ? s.data() : { role: 'none' }); }
-    else setProfile(null);
-  }), []);
-=======
   useEffect(() => { if (!auth) { setUser(null); return; } return onAuthStateChanged(auth, async (u) => {
     setUser(u || null);
     if (u) { const s = await getDoc(doc(db, 'users', u.uid)); setProfile(s.exists() ? s.data() : { role: 'none' }); }
     else setProfile(null);
   }); }, []);
   useEffect(() => { if (profile?.role === 'site') setTab('sites'); }, [profile]);
->>>>>>> Stashed changes
 
   const role = profile?.role; const isSiteRole = role === 'site'; const staff = role === 'admin' || role === 'data';
 
@@ -109,11 +92,7 @@ export default function Page() {
   // مواقع بلا ملخص بعد: نحسبه مرة واحدة في الخلفية
   useEffect(() => {
     if (!staff) return;
-<<<<<<< Updated upstream
-    const need = siteDocs.filter((s) => !s.stats && !fresh.current.has(s.id) && !busy.current.has(s.id));
-=======
     const need = siteDocs.filter((s) => s.stats?.v !== 2 && !fresh.current.has(s.id) && !busy.current.has(s.id));
->>>>>>> Stashed changes
     if (need.length) (async () => { for (const s of need) await loadSite(s.id); })();
   }, [siteDocs, staff, loadSite]);
 
@@ -122,13 +101,8 @@ export default function Page() {
     if (!staff) return;
     siteDocs.forEach((s) => {
       if (!fresh.current.has(s.id)) return;
-<<<<<<< Updated upstream
-      const st = calc(families.filter((f) => f.siteId === s.id));
-      if (!s.stats || s.stats.families !== st.families || s.stats.people !== st.people || s.stats.review !== st.review) {
-=======
       const st = calcStats(families.filter((f) => f.siteId === s.id));
       if (s.stats?.v !== 2 || STAT_KEYS.some((k) => s.stats[k] !== st[k])) {
->>>>>>> Stashed changes
         setSiteDocs((l) => l.map((x) => (x.id === s.id ? { ...x, stats: st } : x)));
         updateDoc(doc(db, 'sites', s.id), { stats: st }).catch(() => {});
       }
@@ -167,28 +141,18 @@ export default function Page() {
         await updateDoc(doc(db, 'sites', id), { name, updatedAt: serverTimestamp() });
         // مندوب الموقع مربوط بالاسم (يعدّله المدير فقط)
         try { const reps = await getDocs(query(collection(db, 'delegates'), where('name', '==', oldName))); await Promise.all(reps.docs.map((d) => updateDoc(d.ref, { name }))); } catch {}
-<<<<<<< Updated upstream
-        setSiteDocs((l) => l.map((x) => (x.id === id ? { ...x, name } : x)));
-        setFamilies((l) => l.map((f) => (f.siteId === id ? { ...f, siteName: name } : f)));
-      },
-      async addSite(name, taken) { const id = siteIdOf(taken ? name + Date.now() : name); setSiteDocs((l) => [...l, { id, name, stats: { families: 0, people: 0, review: 0 } }]); fresh.current.add(id); setDoc(doc(db, 'sites', id), { name, stats: { families: 0, people: 0, review: 0 }, updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
-=======
         try { const us = await getDocs(query(collection(db, 'users'), where('siteId', '==', id))); await Promise.all(us.docs.map((d) => updateDoc(d.ref, { siteName: name }))); } catch {}
         setSiteDocs((l) => l.map((x) => (x.id === id ? { ...x, name } : x)));
         setFamilies((l) => l.map((f) => (f.siteId === id ? { ...f, siteName: name } : f)));
       },
       async addSite(name, taken) { const id = siteIdOf(taken ? name + Date.now() : name); setSiteDocs((l) => [...l, { id, name, stats: calcStats([]) }]); fresh.current.add(id); setDoc(doc(db, 'sites', id), { name, stats: calcStats([]), updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
->>>>>>> Stashed changes
       async removeSite(id) { setSiteDocs((l) => l.filter((x) => x.id !== id)); deleteDoc(doc(db, 'sites', id)).catch(fail('حذف الموقع')); },
     };
   }, [notify, loadSites]);
 
-<<<<<<< Updated upstream
-=======
   if (missingEnv.length) return (<div className="loginPage"><section className="formSide" style={{ gridColumn: '1 / -1' }}><div className="loginCard">
     <h1>إعدادات Firebase غير مكتملة</h1><p className="note">أضف هذه المتغيرات في Vercel (Settings ← Environment Variables) ثم أعد النشر:</p>
     <ul dir="ltr">{missingEnv.map((k) => <li key={k}><code>{k}</code></li>)}</ul></div></section></div>);
->>>>>>> Stashed changes
   if (user === undefined) return <p className="note" style={{ padding: 24 }}>جارٍ التحميل…</p>;
   if (!user) return <Login />;
   if (profile && role === 'none')
@@ -221,11 +185,8 @@ export default function Page() {
         else if (item.type === 'delegate') setTab('delegates');
       }} />
       {!online && <div className="offline">لا يوجد اتصال بالإنترنت. تعديلاتك تُحفظ على جهازك وتُرسل تلقائياً عند عودة الاتصال.</div>}
-<<<<<<< Updated upstream
-=======
       {tab === 'dashboard' && staff && <Dashboard sites={Object.values(sitesView)} role={role} onSearch={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))} onOpenSite={(id) => { setSearchTarget(''); setTab('sites'); setOpenSite(id); }} onNav={(t) => { setTab(t); setOpenSite(null); }} />}
       {tab === 'users' && role === 'admin' && <UsersView sites={Object.values(sitesView)} notify={notify} />}
->>>>>>> Stashed changes
       {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={actions} loading={siteLoading(mySite.id)} initialSearch={searchTarget} />}
       {tab === 'sites' && !isSiteRole && (current
         ? <SiteView canRename={staff} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} initialSearch={searchTarget} />
