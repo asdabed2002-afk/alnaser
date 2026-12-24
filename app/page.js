@@ -5,6 +5,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, getDocsFromCache, query, s
 import { auth, db, missingEnv } from '../lib/firebase';
 import { calcStats, STAT_KEYS } from '../lib/stats';
 import Dashboard from '../components/Dashboard';
+import FindFamilies from '../components/FindFamilies';
 import UsersView from '../components/UsersView';
 import { siteIdOf } from '../lib/importer';
 import { writeBatch } from 'firebase/firestore';
@@ -190,7 +191,8 @@ export default function Page() {
       {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={actions} loading={siteLoading(mySite.id)} initialSearch={searchTarget} />}
       {tab === 'sites' && !isSiteRole && (current
         ? <SiteView canRename={staff} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} initialSearch={searchTarget} />
-        : <SitesGrid sites={Object.values(sitesView)} onOpen={setOpenSite} actions={actions} />)}
+        : <><FindFamilies families={families} ready={allReady} onNeed={loadAll} onOpen={(id, term) => { setSearchTarget(term); setOpenSite(id); }} />
+          <SitesGrid sites={Object.values(sitesView)} onOpen={(id) => { setSearchTarget(''); setOpenSite(id); }} actions={actions} /></>)}
       {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
       {tab === 'import' && role === 'admin' && <WipeSites onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم حذف المواقع والأسر ✓'); }} />}
       {tab === 'delegates' && staff && <DelegatesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}

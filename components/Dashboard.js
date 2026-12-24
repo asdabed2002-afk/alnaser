@@ -4,6 +4,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { STAT_KEYS } from '../lib/stats';
 import { Icon } from './Icons';
+import CountUp from './CountUp';
 
 const fmt = (v) => Number(v || 0).toLocaleString('en');
 const ROLE = { admin: 'مدير المنطقة', data: 'لجنة البيانات' };
@@ -49,13 +50,17 @@ export default function Dashboard({ sites, role, onOpenSite, onNav, onSearch }) 
     ['أمراض مزمنة', 'chronic', 'heart'], ['حوامل ومرضعات', 'pregnant', 'heart'], ['مصابون', 'injured', 'alert']];
 
   return (<>
-    <div className="hello">
-      <div><h2>{h < 12 ? 'صباح الخير' : 'مساء الخير'}، {ROLE[role]}</h2><p className="note">{date}</p></div>
-      <div className="row">
-        <button className="btn ghost sm" onClick={onSearch}><Icon n="search" s={15} /> بحث شامل</button>
-        <button className="btn ghost sm" onClick={() => onNav('import')}><Icon n="import" s={15} /> استيراد</button>
-        <button className="btn sm" onClick={() => onNav('sites')}><Icon n="sites" s={15} /> المواقع</button>
+    <div className="heroDash">
+      <div>
+        <span className="live">مركز المتابعة المباشر</span>
+        <h2>{h < 12 ? 'صباح الخير' : 'مساء الخير'}، {ROLE[role]}</h2><p>{date}</p>
+        <div className="row">
+          <button type="button" onClick={onSearch}><Icon n="search" s={15} /> بحث شامل</button>
+          <button type="button" onClick={() => onNav('import')}><Icon n="import" s={15} /> استيراد</button>
+          <button type="button" onClick={() => onNav('sites')}><Icon n="sites" s={15} /> المواقع والمكرر</button>
+        </div>
       </div>
+      <div className="heroNums"><div><b><CountUp value={T.families} /></b><span>أسرة مسجلة</span></div><div><b><CountUp value={T.people} /></b><span>فرد</span></div></div>
     </div>
 
     {!sites.length && <div className="card emptyBox"><Icon n="sites" s={38} /><h3>لا توجد مواقع بعد</h3><p className="note">ابدأ باستيراد ملف Excel لموقع، أو أضف موقعاً من صفحة المواقع.</p>
@@ -67,7 +72,7 @@ export default function Dashboard({ sites, role, onOpenSite, onNav, onSearch }) 
       <div className="kpis">{KPIS.map(([l, v, ic, c, go, sub]) => (
         <button key={l} className={'kpi' + (go ? '' : ' dis')} style={{ '--c': c }} onClick={go || undefined} disabled={!go}>
           <span className="kIcon"><Icon n={ic} s={22} /></span>
-          <span className="kBody"><small>{l}</small><b>{v}</b>{sub && <em>{sub}</em>}</span></button>))}</div>
+          <span className="kBody"><small>{l}</small><b>{typeof v === 'string' && /^[\d,]+$/.test(v) ? <CountUp value={Number(v.replace(/,/g, ''))} /> : v}</b>{sub && <em>{sub}</em>}</span></button>))}</div>
 
       <div className="dashGrid">
         <div className="card c8"><h4>الأسر حسب الموقع</h4>
