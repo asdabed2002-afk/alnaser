@@ -12,6 +12,8 @@ import SiteView from '../components/SiteView';
 import ImportView from '../components/ImportView';
 import OrgView from '../components/OrgView';
 import GlobalSearch from '../components/GlobalSearch';
+import Dashboard from '../components/Dashboard';
+import { calcStats, STAT_KEYS } from '../lib/stats';
 
 const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مسؤول موقع' };
 const SOON = {
@@ -21,12 +23,11 @@ const SOON = {
   users: 'إنشاء حسابات مسؤولي المواقع واللجان وتحديد صلاحية كل واحد دون الحاجة لـ Firebase Console.',
 };
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
-const calc = (list) => ({ families: list.length, people: list.reduce((t, f) => t + (Number.isFinite(f.members) ? f.members : 0), 0), review: list.filter((f) => f.needsReview).length });
 
 export default function Page() {
   const [user, setUser] = useState(undefined);
   const [profile, setProfile] = useState(null);
-  const [tab, setTab] = useState('sites');
+  const [tab, setTab] = useState('dashboard');
   const [openSite, setOpenSite] = useState(null);
   const [families, setFamilies] = useState([]);
   const [siteDocs, setSiteDocs] = useState([]);
@@ -52,6 +53,7 @@ export default function Page() {
   }), []);
 
   const role = profile?.role; const isSiteRole = role === 'site'; const staff = role === 'admin' || role === 'data';
+  useEffect(() => { if (isSiteRole) setTab('sites'); }, [isSiteRole]);
 
   // 1) قائمة المواقع: مستندات صغيرة فقط (ملخص كل موقع)
   const loadSites = useCallback(async () => {
@@ -93,7 +95,7 @@ export default function Page() {
   // مواقع بلا ملخص بعد: نحسبه مرة واحدة في الخلفية
   useEffect(() => {
     if (!staff) return;
-    const need = siteDocs.filter((s) => !s.stats && !fresh.current.has(s.id) && !busy.current.has(s.id));
+    const need = siteDocs.filter((s) => (!s.stats || s.stats.v !== 2) && !fresh.current.has(s.id) && !busy.current.has(s.id));
     if (need.length) (async () => { for (const s of need) await loadSite(s.id); })();
   }, [siteDocs, staff, loadSite]);
 
@@ -102,8 +104,8 @@ export default function Page() {
     if (!staff) return;
     siteDocs.forEach((s) => {
       if (!fresh.current.has(s.id)) return;
-      const st = calc(families.filter((f) => f.siteId === s.id));
-      if (!s.stats || s.stats.families !== st.families || s.stats.people !== st.people || s.stats.review !== st.review) {
+      const st = calcStats(families.filter((f) => f.siteId === s.id));
+      if (!s.stats || s.stats.v !== 2 || STAT_KEYS.some((k) => s.stats[k] !== st[k])) {
         setSiteDocs((l) => l.map((x) => (x.id === s.id ? { ...x, stats: st } : x)));
         updateDoc(doc(db, 'sites', s.id), { stats: st }).catch(() => {});
       }
@@ -136,7 +138,7 @@ export default function Page() {
         return ref.id;
       },
       async remove(id) { setFamilies((l) => l.filter((f) => f._id !== id)); deleteDoc(doc(db, 'families', id)).catch(fail('الحذف')); },
-      async addSite(name) { const id = siteIdOf(name); setSiteDocs((l) => [...l, { id, name, stats: { families: 0, people: 0, review: 0 } }]); fresh.current.add(id); setDoc(doc(db, 'sites', id), { name, stats: { families: 0, people: 0, review: 0 }, updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
+      async addSite(name) { const id = siteIdOf(name); setSiteDocs((l) => [...l, { id, name, stats: calcStats([]) }]); fresh.current.add(id); setDoc(doc(db, 'sites', id), { name, stats: calcStats([]), updatedAt: serverTimestamp() }, { merge: true }).catch(fail('إضافة الموقع')); },
       async removeSite(id) { setSiteDocs((l) => l.filter((x) => x.id !== id)); deleteDoc(doc(db, 'sites', id)).catch(fail('حذف الموقع')); },
     };
   }, [notify, loadSites]);
@@ -147,7 +149,7 @@ export default function Page() {
     return <div className="loginPage"><section className="formSide" style={{ gridColumn: '1 / -1' }}><div className="loginCard"><h1>لا توجد صلاحية</h1><p className="note">حسابك غير مفعّل بعد. أرسل هذا المعرّف لمدير المنطقة:</p><code>{user.uid}</code><br /><br /><button className="btn ghost" onClick={() => signOut(auth)}>تسجيل الخروج</button></div></section></div>;
 
   const NAV = [
-    ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
+    ['dashboard', 'لوحة التحكم', ['admin', 'data']], ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
     ['equipment', 'المعدات والتعهدات', ['admin', 'data', 'site']], ['committees', 'الهيكل التنظيمي', ['admin', 'data']],
     ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['admin', 'data']], ['users', 'المستخدمون', ['admin']],
   ].filter((x) => x[2].includes(role));
@@ -175,6 +177,7 @@ export default function Page() {
     <main>
       <div className="topbar"><button className="searchTrigger" onClick={() => setSearchOpen(true)}><Icon n="search" s={18} /><span>ابحث عن اسم أو هوية أو رقم هاتف…</span><kbd>Ctrl K</kbd></button></div>
       {!online && <div className="offline">لا يوجد اتصال بالإنترنت. تعديلاتك تُحفظ على جهازك وتُرسل تلقائياً عند عودة الاتصال.</div>}
+      {tab === 'dashboard' && staff && <Dashboard sites={Object.values(sitesView)} role={role} onSearch={() => setSearchOpen(true)} onOpenSite={(id) => { setTab('sites'); setOpenSite(id); }} onNav={(t) => { setTab(t); setOpenSite(null); }} />}
       {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={actions} focus={focus} loading={siteLoading(mySite.id)} />}
       {tab === 'sites' && !isSiteRole && (current
         ? <SiteView site={current} all={families} actions={actions} focus={focus} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} />
