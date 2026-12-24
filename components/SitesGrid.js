@@ -5,7 +5,7 @@ import { siteIdOf } from '../lib/importer';
 const n = (v) => (Number.isFinite(v) ? v : 0);
 const fmt = (v) => Number(v).toLocaleString('en');
 
-export default function SitesGrid({ sites, onOpen, actions }) {
+export default function SitesGrid({ sites, onOpen, actions , finder }) {
   const [name, setName] = useState('');
   const [query, setQuery] = useState('');
   const total = (k) => sites.reduce((a, s) => a + n(s.stats ? s.stats[k] : k === 'families' ? s.list.length : k === 'people' ? s.list.reduce((x, f) => x + n(f.members), 0) : s.list.filter((f) => f.needsReview).length), 0);
@@ -25,6 +25,7 @@ export default function SitesGrid({ sites, onOpen, actions }) {
     {!sites.length && <p className="note">لا توجد مواقع بعد. أضف موقعاً أو استورد ملف Excel.</p>}
     {sites.length > 0 && <>
       <div className="sitesHero">{[['موقع', sites.length], ['أسرة', total('families')], ['فرد', total('people')], ['للمراجعة', total('review')]].map(([l, v]) => <div key={l}><b>{fmt(v)}</b><span>{l}</span></div>)}</div>
+      {finder}
       <input type="search" className="orgSearch" aria-label="بحث عن موقع" placeholder="ابحث عن موقع…" value={query} onChange={(e) => setQuery(e.target.value)} />
     </>}
     <div className="grid">

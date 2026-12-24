@@ -269,3 +269,12 @@ main>.pageHead .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,2
 .siteRep p{font-weight:600}.contact{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f3f8f5;border-radius:99px;padding:6px 8px 6px 14px}
 .contact a{color:#1d4a35;text-decoration:none}.contact .wa{background:#1f8a55;color:#fff;border-radius:99px;padding:4px 14px}
 .siteRep .orgTools{border-top:1px solid #edf2ef;padding-top:10px}
+
+/* قائمة جانبية مضغوطة تتسع لكل الصفحات */
+.brand{padding-bottom:10px;margin-bottom:8px}
+.side{padding:14px 10px}.side nav{gap:2px;min-height:0;scrollbar-width:none}.side nav::-webkit-scrollbar{display:none}
+.side nav button{flex:none;padding:5px 10px;gap:10px;font-size:14px;border-radius:13px;white-space:nowrap}
+.side nav button svg{padding:5px;border-radius:9px}
+.me{padding-top:8px;gap:6px}.me button{padding:5px}
+@media(max-height:720px){.me small{display:none}.side nav button{padding:3px 10px}}
+.sitesHero{border-radius:24px}
