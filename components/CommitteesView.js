@@ -24,7 +24,7 @@ async function parse(file) {
 // توحيد الهمزات والتاء المربوطة والأرقام العربية لتسهيل البحث
 const norm = (v) => t(v).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 
-export default function CommitteesView({ canEdit, notify }) {
+export default function CommitteesView({ canEdit, notify, initialSearch = '' }) {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState(null); // {cid, index (-1 = إضافة), title, m}
@@ -35,6 +35,7 @@ export default function CommitteesView({ canEdit, notify }) {
     catch (e) { setList([]); notify('تعذّر تحميل اللجان: ' + (e.code || e.message), true); }
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => { if (initialSearch) setQuery(initialSearch); }, [initialSearch]);
   async function pick(e) {
     const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
     try {

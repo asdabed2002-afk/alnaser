@@ -15,6 +15,7 @@ import WipeSites from '../components/WipeSites';
 import CommitteesView from '../components/CommitteesView';
 import ReportsView from '../components/ReportsView';
 import DelegatesView from '../components/DelegatesView';
+import GlobalSearch from '../components/GlobalSearch';
 import { healFamily } from '../lib/importer';
 
 const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مسؤول موقع' };
@@ -36,6 +37,7 @@ export default function Page() {
   const [allReady, setAllReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [toast, setToast] = useState(null);
+  const [searchTarget, setSearchTarget] = useState('');
   const [online, setOnline] = useState(true);
   const fresh = useRef(new Set()); const busy = useRef(new Set());
 
@@ -169,15 +171,21 @@ export default function Page() {
       <div className="me"><small>{user.email}</small><button onClick={() => signOut(auth)}><Icon n="out" s={16} /> خروج</button></div>
     </aside>
     <main>
+      <GlobalSearch profile={profile} role={role} onChoose={(item) => {
+        setSearchTarget(item.searchTerm || item.title);
+        if (item.type === 'family' || item.type === 'site') { setTab('sites'); setOpenSite(item.siteId || item.id); }
+        else if (item.type === 'committee') setTab('committees');
+        else if (item.type === 'delegate') setTab('delegates');
+      }} />
       {!online && <div className="offline">لا يوجد اتصال بالإنترنت. تعديلاتك تُحفظ على جهازك وتُرسل تلقائياً عند عودة الاتصال.</div>}
-      {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={actions} loading={siteLoading(mySite.id)} />}
+      {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={actions} loading={siteLoading(mySite.id)} initialSearch={searchTarget} />}
       {tab === 'sites' && !isSiteRole && (current
-        ? <SiteView canRename={staff} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} />
+        ? <SiteView canRename={staff} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} initialSearch={searchTarget} />
         : <SitesGrid sites={Object.values(sitesView)} onOpen={setOpenSite} actions={actions} />)}
       {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
       {tab === 'import' && role === 'admin' && <WipeSites onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم حذف المواقع والأسر ✓'); }} />}
-      {tab === 'delegates' && staff && <DelegatesView canEdit={role === 'admin'} notify={notify} />}
-      {tab === 'committees' && staff && <CommitteesView canEdit={role === 'admin'} notify={notify} />}
+      {tab === 'delegates' && staff && <DelegatesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}
+      {tab === 'committees' && staff && <CommitteesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}
       {tab === 'reports' && staff && <ReportsView sites={Object.values(sitesView)} ready={allReady} />}
       {SOON[tab] && <div className="card soonBox"><h2>{NAV.find((x) => x[0] === tab)?.[1]}</h2><p>{SOON[tab]}</p><p className="note">هذه الوحدة قيد البناء ولم تُفعَّل بعد.</p></div>}
     </main>

@@ -23,7 +23,7 @@ async function parse(file) {
     .map((d, order) => ({ ...d, name: d.name || AR[d.code] || d.en, mobile: phone(d.mobile), order }));
 }
 
-export default function DelegatesView({ canEdit, notify }) {
+export default function DelegatesView({ canEdit, notify, initialSearch = '' }) {
   const [list, setList] = useState(null);
   const [query, setQuery] = useState('');
   const [form, setForm] = useState(null);
@@ -32,6 +32,7 @@ export default function DelegatesView({ canEdit, notify }) {
     catch (e) { setList([]); notify('تعذّر التحميل: ' + (e.code || e.message), true); }
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => { if (initialSearch) setQuery(initialSearch); }, [initialSearch]);
   async function run(action, msg) {
     try { await action(); setForm(null); notify(msg); await load(); }
     catch (e) { notify('تعذّر الحفظ: ' + (e.code || e.message), true); }

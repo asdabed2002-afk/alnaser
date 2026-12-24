@@ -29,14 +29,15 @@ function computeStats(list) {
   };
 }
 
-export default function SiteView({ site, all, onBack, actions, loading, canRename }) {
+export default function SiteView({ site, all, onBack, actions, loading, canRename, initialSearch = '' }) {
   const [q, setQ] = useState(''); const [filter, setFilter] = useState('all'); const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(null); // { family, mode, queue }
   const s = useMemo(() => computeStats(site.list), [site.list]);
   useEffect(() => setPage(0), [q, filter]);
+  useEffect(() => { if (initialSearch) setQ(initialSearch); }, [initialSearch, site.id]);
 
   const shown = useMemo(() => site.list
-    .filter((f) => (filter === 'all' || (filter === 'review' ? f.needsReview : !f.needsReview)) && (!q || `${f.headName} ${f.idNo} ${f.mobile}`.includes(q.trim())))
+    .filter((f) => (filter === 'all' || (filter === 'review' ? f.needsReview : !f.needsReview)) && (!q || `${f.headName} ${f.idNo} ${f.mobile} ${f.mobile2} ${f.spouseName} ${f.spouseId} ${f.siteName}`.includes(q.trim())))
     .sort((a, b) => (a.headName || '').localeCompare(b.headName || '', 'ar')), [site.list, q, filter]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const rows = shown.slice(page * PAGE, page * PAGE + PAGE);
