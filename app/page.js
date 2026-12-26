@@ -21,12 +21,12 @@ import CommitteesView from '../components/CommitteesView';
 import ReportsView from '../components/ReportsView';
 import DelegatesView from '../components/DelegatesView';
 import GlobalSearch from '../components/GlobalSearch';
+import Records from '../components/Records';
 import { healFamily } from '../lib/importer';
 
 const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مسؤول موقع' };
 const SOON = {
   nominations: 'طلبات الترشيح من المؤسسة، واختيار كل موقع لأسماء أسره، ومراجعتك وقبولك أو رفضك، وتتبع الاستلام.',
-  equipment: 'سجل المعدات المسلَّمة لكل موقع (أدوات نظافة، سلالم، عربات، رمل، عدّة...) بالكمية والتاريخ والمستلم.',
 };
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
@@ -172,7 +172,7 @@ export default function Page() {
 
   const NAV = [
     ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
-    ['equipment', 'المعدات والتعهدات', ['admin', 'data', 'site']], ['committees', 'الهيكل الإداري', ['admin', 'data']],
+    ['equipment', 'العهد والتعهدات', ['admin', 'data', 'site']], ['meetings', 'المحاضر والزيارات', ['admin', 'data']], ['committees', 'الهيكل الإداري', ['admin', 'data']],
     ['delegates', 'مندوبو المواقع', ['admin', 'data']],
     ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['admin', 'data']], ['users', 'المستخدمون', ['admin']],
   ].filter((x) => x[2].includes(role));
@@ -209,6 +209,7 @@ export default function Page() {
       {tab === 'delegates' && staff && <DelegatesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}
       {tab === 'committees' && staff && <CommitteesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}
       {tab === 'reports' && staff && <ReportsView sites={Object.values(sitesView)} ready={allReady} />}
+      {(tab === 'equipment' || (tab === 'meetings' && staff)) && <Records key={tab} kind={tab} canEdit={staff} siteId={isSiteRole ? profile.siteId : ''} sites={Object.values(sitesView)} notify={notify} />}
       {SOON[tab] && <div className="card soonBox"><h2>{NAV.find((x) => x[0] === tab)?.[1]}</h2><p>{SOON[tab]}</p><p className="note">هذه الوحدة قيد البناء ولم تُفعَّل بعد.</p></div>}
     </main>
     {toast && <div className={'toast' + (toast.bad ? ' bad' : '')} role="status">{toast.text}</div>}

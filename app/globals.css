@@ -282,3 +282,29 @@ main>.pageHead .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,2
 /* في صفحة المواقع خانة بحث واحدة */
 main[data-tab=sites] .globalSearchTrigger{display:none}
 .siteCard .delSite{z-index:2}
+.recFilters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.recFilters input{font:inherit;flex:1 1 220px;padding:9px 16px;border:1px solid var(--line);border-radius:99px}
+.recList{display:grid;gap:10px}
+.rec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.rec summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 16px}.rec summary span{color:var(--muted)}.rec summary time{margin-inline-start:auto}
+.rec dt{font-size:12.5px;color:var(--muted)}.rec dd{margin:0 0 10px;white-space:pre-wrap}
+.orgFields .wide{grid-column:1/-1}.orgFields textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+/* صفحة المواقع: رأس واحد داكن، أرقام فاتحة، بطاقات مدمجة */
+main[data-tab=sites]>.pageHead{border-radius:20px;padding:18px 24px;align-items:center;margin-bottom:12px}
+main[data-tab=sites] .sitesHero{background:#fff;border:1px solid #dfe8e3;border-radius:16px;margin-bottom:12px}
+main[data-tab=sites] .sitesHero div{padding:12px 8px;color:#17362a}
+main[data-tab=sites] .sitesHero div+div{border-inline-start:1px solid #e8efeb}
+main[data-tab=sites] .sitesHero b{font-size:24px}main[data-tab=sites] .sitesHero span{color:var(--muted)}
+main[data-tab=sites] .finder{border-radius:16px;padding:14px;margin-bottom:16px}
+main[data-tab=sites] .finder h3{display:none}
+main[data-tab=sites] .finder input{padding:10px 16px}
+main[data-tab=sites] .grid{gap:14px}
+main[data-tab=sites] .siteCard.lux{border:1px solid #dfe8e3;border-radius:16px;background:#fff}
+main[data-tab=sites] .siteCard.lux::before{display:none}
+main[data-tab=sites] .scBody{padding:16px}
+main[data-tab=sites] .scHead{margin-bottom:12px;padding-inline-end:36px}
+main[data-tab=sites] .siteCard .av{width:34px;height:34px;font-size:13px;background:#e4f1ea;color:#1f5a41}
+main[data-tab=sites] .metrics{margin-bottom:12px}main[data-tab=sites] .metrics div{padding:8px 12px}main[data-tab=sites] .metrics b{font-size:20px}
+main[data-tab=sites] .meter{height:6px}main[data-tab=sites] .siteCard.lux .meter i{background:#2e7d5b}
+main[data-tab=sites] .siteCard .delSite{top:16px;left:12px;border:0;background:transparent;opacity:.6}
+main[data-tab=sites] .siteCard .delSite:hover,main[data-tab=sites] .siteCard .delSite:focus-visible{opacity:1;background:var(--bad-bg)}
