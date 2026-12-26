@@ -9,7 +9,7 @@ const KINDS = {
   meetings: {
     title: 'محاضر الاجتماعات والزيارات', add: 'إضافة محضر', col: 'meetings', head: 'title', sub: 'type',
     fields: [['type', 'النوع', ['اجتماع مع مؤسسة أكتد', 'اجتماع مع اللجان', 'زيارة موقع', 'أخرى'], 1], ['title', 'الموضوع', 'text', 1], ['date', 'التاريخ', 'date', 1],
-      ['place', 'المكان / الموقع', 'site'], ['attendees', 'الحضور', 'area'], ['notes', 'ما تم نقاشه / الملاحظات', 'area'], ['decisions', 'القرارات والتوصيات', 'area'], ['followUp', 'المتابعة (المسؤول والموعد)', 'area']],
+      ['place', 'المواقع / المكان', 'sites'], ['attendees', 'الحضور', 'area'], ['notes', 'ما تم نقاشه / الملاحظات', 'area'], ['decisions', 'القرارات والتوصيات', 'area'], ['followUp', 'المتابعة (المسؤول والموعد)', 'area']],
   },
   // مجموعة equipment لها قواعد أمان جاهزة
   equipment: {
@@ -82,6 +82,16 @@ ${custody ? '<p>أتعهد أنا المستلم المذكور أعلاه با�
       <form onSubmit={save}>
         <div className="orgFields">{k.fields.map(([f, l, t, req]) => {
           const p = { value: form[f] || '', required: !!req, onChange: (e) => setForm({ ...form, [f]: e.target.value }) };
+          if (t === 'sites') {
+            const names = sites.map((s) => s.name);
+            const picked = (form.place || '').split('، ').filter(Boolean);
+            const others = picked.filter((x) => !names.includes(x)).join('، ');
+            const put = (a) => setForm({ ...form, place: a.filter(Boolean).join('، ') });
+            return (<fieldset key={f} className="wide sitePick"><legend>{l} (اختر موقعاً أو أكثر)</legend>
+              <div>{names.map((s) => <label key={s}><input type="checkbox" checked={picked.includes(s)} onChange={(e) => put(e.target.checked ? [...picked, s] : picked.filter((x) => x !== s))} />{s}</label>)}</div>
+              <input aria-label="مكان آخر" placeholder="مكان آخر غير الموجود في القائمة" value={others} onChange={(e) => put([...picked.filter((x) => names.includes(x)), e.target.value])} />
+            </fieldset>);
+          }
           return (<label key={f} className={t === 'area' ? 'wide' : ''}>{l}{req ? ' *' : ''}
             {t === 'area' ? <textarea rows={3} {...p} /> : Array.isArray(t) ? <select {...p}>{t.map((o) => <option key={o}>{o}</option>)}</select>
               : <><input type={t === 'date' ? 'date' : 'text'} list={t === 'site' ? 'recSites' : undefined} {...p} /></>}

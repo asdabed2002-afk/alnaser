@@ -308,3 +308,7 @@ main[data-tab=sites] .metrics{margin-bottom:12px}main[data-tab=sites] .metrics d
 main[data-tab=sites] .meter{height:6px}main[data-tab=sites] .siteCard.lux .meter i{background:#2e7d5b}
 main[data-tab=sites] .siteCard .delSite{top:16px;left:12px;border:0;background:transparent;opacity:.6}
 main[data-tab=sites] .siteCard .delSite:hover,main[data-tab=sites] .siteCard .delSite:focus-visible{opacity:1;background:var(--bad-bg)}
+.sitePick{border:1px solid var(--line);border-radius:8px;padding:6px 10px 10px;font-size:13px;min-width:0}
+.sitePick>div{display:flex;flex-wrap:wrap;gap:6px 16px;max-height:140px;overflow:auto;margin-bottom:8px}
+.orgFields .sitePick label{flex-direction:row;align-items:center;gap:6px}
+.sitePick>input{width:100%}
