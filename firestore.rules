@@ -4,7 +4,11 @@ service cloud.firestore {
     function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
     function signedIn() { return request.auth != null && exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
     function isAdmin() { return signedIn() && me().role == 'admin'; }
-    function isData() { return signedIn() && me().role == 'data'; }          // لجنة البيانات
+    function isHead() { return signedIn() && me().role == 'datahead'; }       // مسؤول ملف البيانات
+    function isMember() { return signedIn() && me().role == 'data'; }         // عضو بيانات
+    function isData() { return isHead() || isMember(); }
+    function isFull() { return isAdmin() || isHead(); }
+    function mine(siteId) { return isMember() && siteId in me().get('siteIds', []); }
     function ownSite(siteId) { return signedIn() && me().role == 'site' && me().siteId == siteId; }
 
     match /users/{uid} {
@@ -13,12 +17,32 @@ service cloud.firestore {
     }
     match /sites/{id} {
       allow read: if signedIn();
-      allow write: if isAdmin() || isData();
+      allow create, delete: if isFull();
+      allow update: if isFull() || mine(id);
     }
     match /families/{id} {
-      allow read: if isAdmin() || isData() || ownSite(resource.data.siteId);
-      allow create: if isAdmin() || isData() || ownSite(request.resource.data.siteId);
-      allow update, delete: if isAdmin() || isData() || ownSite(resource.data.siteId);
+      allow read: if isFull() || mine(resource.data.siteId) || ownSite(resource.data.siteId);
+      allow create: if isFull() || mine(request.resource.data.siteId);
+      allow update: if isFull() || (mine(resource.data.siteId) && mine(request.resource.data.siteId));
+      allow delete: if isFull();
+    }
+    match /requests/{id} {
+      function family(fid) { return /databases/$(db)/documents/families/$(fid); }
+      function sameRequest() {
+        return request.resource.data.siteId == resource.data.siteId && request.resource.data.action == resource.data.action
+          && request.resource.data.familyId == resource.data.familyId && request.resource.data.data.siteId == resource.data.siteId;
+      }
+      allow read: if isFull() || mine(resource.data.siteId) || ownSite(resource.data.siteId);
+      allow create: if ownSite(request.resource.data.siteId)
+        && request.resource.data.status == 'pendingMember' && request.resource.data.by == request.auth.uid
+        && request.resource.data.data.siteId == request.resource.data.siteId
+        && (request.resource.data.action == 'create'
+          ? !exists(family(request.resource.data.familyId))
+          : get(family(request.resource.data.familyId)).data.siteId == request.resource.data.siteId);
+      allow update: if sameRequest() && (
+        (mine(resource.data.siteId) && resource.data.status == 'pendingMember' && request.resource.data.status in ['pendingMember', 'pendingHead', 'rejected'])
+        || (isFull() && resource.data.status == 'pendingHead' && request.resource.data.status in ['pendingHead', 'approved', 'rejected']));
+      allow delete: if isAdmin();
     }
     // ---- جاهزة للوحدات القادمة ----
     match /equipment/{id} {

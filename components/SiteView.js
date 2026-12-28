@@ -29,7 +29,7 @@ function computeStats(list) {
   };
 }
 
-export default function SiteView({ site, all, onBack, actions, loading, canRename, initialSearch = '' }) {
+export default function SiteView({ site, all, onBack, actions, loading, canRename, canDelete, initialSearch = '' }) {
   const [q, setQ] = useState(''); const [filter, setFilter] = useState('all'); const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(null); // { family, mode, queue }
   const s = useMemo(() => computeStats(site.list), [site.list]);
@@ -57,12 +57,12 @@ export default function SiteView({ site, all, onBack, actions, loading, canRenam
     setEditing(next ? { family: byId[next], mode: 'review', queue } : null);
   }
   function saved(rec) {
-    actions.notify(rec.needsReview ? 'تم الحفظ — بقيت ملاحظات على السجل' : 'تم الحفظ بنجاح ✓');
+    actions.notify(actions.pending ? 'تم إرسال الطلب لعضو البيانات ✓' : rec.needsReview ? 'تم الحفظ — بقيت ملاحظات على السجل' : 'تم الحفظ بنجاح ✓');
     if (!rec.needsReview || editing.mode === 'full') advance(rec);
   }
   async function del(f) {
-    if (!confirm(`حذف أسرة «${f.headName || 'بدون اسم'}»؟ لا يمكن التراجع عن الحذف.`)) return;
-    try { await actions.remove(f._id); actions.notify('تم الحذف بنجاح'); } catch { actions.notify('تعذّر الحذف', true); }
+    if (!confirm(actions.pending ? 'إرسال طلب حذف هذه الأسرة؟' : `حذف أسرة «${f.headName || 'بدون اسم'}»؟ لا يمكن التراجع عن الحذف.`)) return;
+    try { await actions.remove(f._id); actions.notify(actions.pending ? 'تم إرسال طلب الحذف ✓' : 'تم الحذف بنجاح'); } catch { actions.notify('تعذّر الحذف', true); }
   }
   const startReview = () => { const q2 = site.list.filter((f) => f.needsReview); if (q2.length) setEditing({ family: q2[0], mode: 'review', queue: q2.map((x) => x._id) }); };
 
@@ -113,7 +113,7 @@ export default function SiteView({ site, all, onBack, actions, loading, canRenam
             <td><span className={'tag' + (f.needsReview ? '' : ' ok')}>{f.needsReview ? 'مراجعة' : 'سليم'}</span></td>
             <td className="acts">
               <button className={'iconBtn' + (f.needsReview ? ' warnI' : '')} title={f.needsReview ? 'إصلاح' : 'تعديل'} onClick={() => openEdit(f)}><Icon n="edit" s={16} />{f.needsReview ? ' إصلاح' : ' تعديل'}</button>
-              <button className="iconBtn dangerI" title="حذف" onClick={() => del(f)}><Icon n="trash" s={16} /></button>
+              {canDelete && <button className="iconBtn dangerI" title="حذف" onClick={() => del(f)}><Icon n="trash" s={16} /></button>}
             </td>
           </tr>))}
         </tbody>

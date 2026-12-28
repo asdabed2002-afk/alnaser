@@ -42,7 +42,7 @@ export default function UsersView({ sites, notify }) {
     setBusy(true);
     try {
       const uid = uidIn || await createAccount(email, f.password);
-      await save(uid, { name: f.name.trim(), ...(email && { email }), ...(f.role === 'site' ? link(f.siteId) : { role: 'data' }) }, 'تم ربط الحساب ✓');
+      await save(uid, { name: f.name.trim(), ...(email && { email }), ...(f.role === 'site' ? link(f.siteId) : { role: f.role }) }, 'تم ربط الحساب ✓');
       setF(EMPTY);
     } catch (e) { notify(ERR[e.code] || 'تعذّر الحفظ: ' + (e.code || e.message), true); }
     setBusy(false);
@@ -51,10 +51,10 @@ export default function UsersView({ sites, notify }) {
   return (<>
     <div className="pageHead"><h2>المستخدمون {list && <span className="count">{list.length}</span>}</h2></div>
     <section className="orgPanel" style={{ marginTop: 0, padding: 22 }}>
-      <h3 style={{ marginTop: 0 }}>إضافة مدير موقع</h3>
+      <h3 style={{ marginTop: 0 }}>إضافة مستخدم</h3>
       <div className="orgFields">
         <label>اسم المدير<input value={f.name} onChange={set('name')} /></label>
-        <label>الصلاحية<select value={f.role} onChange={set('role')}><option value="site">مدير موقع</option><option value="data">لجنة البيانات</option></select></label>
+        <label>الصلاحية<select value={f.role} onChange={set('role')}><option value="site">مدير موقع</option><option value="data">عضو بيانات</option><option value="datahead">مسؤول ملف البيانات</option></select></label>
         {f.role === 'site' && <label>الموقع<select value={f.siteId} onChange={set('siteId')}><option value="">— اختر —</option>{sorted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
         <label>البريد الإلكتروني<input type="email" dir="ltr" autoComplete="off" value={f.email} onChange={set('email')} /></label>
         <label>كلمة المرور<input type="password" autoComplete="new-password" value={f.password} onChange={set('password')} /></label>
@@ -67,13 +67,17 @@ export default function UsersView({ sites, notify }) {
       {!list && <p className="note">جارٍ التحميل…</p>}
       {(list || []).map((u) => (
         <article key={u.id}>
-          <header><b>{u.name || u.email || u.id}</b><em>{{ admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مدير موقع' }[u.role] || u.role}</em><small dir="ltr">{u.email}</small>
+          <header><b>{u.name || u.email || u.id}</b><em>{{ admin: 'مدير المنطقة', data: 'عضو بيانات', datahead: 'مسؤول ملف البيانات', site: 'مدير موقع' }[u.role] || u.role}</em><small dir="ltr">{u.email}</small>
             {u.role !== 'admin' && <span className="orgTools">
               {u.role === 'site' && <select aria-label="الموقع" value={sites.some((s) => s.id === u.siteId) ? u.siteId : ''} onChange={(e) => e.target.value && save(u.id, link(e.target.value), 'تم تغيير الموقع ✓').catch((x) => notify('تعذّر الحفظ: ' + x.code, true))}>
                 <option value="">الموقع غير موجود، اختر</option>{sorted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
               <button type="button" className="danger" onClick={() => confirm('إلغاء صلاحية هذا الحساب؟') && deleteDoc(doc(db, 'users', u.id)).then(load).catch((x) => notify('تعذّر الحذف: ' + x.code, true))}>إلغاء الصلاحية</button>
             </span>}
           </header>
+          {u.role === 'data' && <fieldset className="sitePick"><legend>المواقع المسؤول عنها</legend><div>{sorted.map((s) => {
+            const ids = u.siteIds || [];
+            return <label key={s.id}><input type="checkbox" checked={ids.includes(s.id)} onChange={(e) => save(u.id, { siteIds: e.target.checked ? [...ids, s.id] : ids.filter((x) => x !== s.id) }, 'تم تحديث المواقع ✓').catch((x) => notify('تعذّر الحفظ: ' + x.code, true))} /> {s.name}</label>;
+          })}</div></fieldset>}
         </article>))}
     </section>
   </>);

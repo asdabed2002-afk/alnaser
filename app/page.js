@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { auth, db, missingEnv } from '../lib/firebase';
 import { calcStats, STAT_KEYS } from '../lib/stats';
 import Dashboard from '../components/Dashboard';
@@ -22,9 +22,10 @@ import ReportsView from '../components/ReportsView';
 import DelegatesView from '../components/DelegatesView';
 import GlobalSearch from '../components/GlobalSearch';
 import Records from '../components/Records';
+import Requests from '../components/Requests';
 import { healFamily } from '../lib/importer';
 
-const ROLES = { admin: 'مدير المنطقة', data: 'لجنة البيانات', site: 'مسؤول موقع' };
+const ROLES = { admin: 'مدير المنطقة', data: 'عضو بيانات', datahead: 'مسؤول ملف البيانات', site: 'مسؤول موقع' };
 const SOON = {
   nominations: 'طلبات الترشيح من المؤسسة، واختيار كل موقع لأسماء أسره، ومراجعتك وقبولك أو رفضك، وتتبع الاستلام.',
 };
@@ -57,7 +58,8 @@ export default function Page() {
   }); }, []);
   useEffect(() => { if (profile?.role === 'site') setTab('sites'); }, [profile]);
 
-  const role = profile?.role; const isSiteRole = role === 'site'; const staff = role === 'admin' || role === 'data';
+  const role = profile?.role; const isSiteRole = role === 'site'; const full = role === 'admin' || role === 'datahead'; const member = role === 'data'; const staff = full || member;
+  const myIds = useMemo(() => (isSiteRole ? [profile.siteId] : profile?.siteIds || []), [profile, isSiteRole]);
 
   // 1) قائمة المواقع: مستندات صغيرة فقط (ملخص كل موقع)
   const loadSites = useCallback(async () => {
@@ -81,11 +83,13 @@ export default function Page() {
   const loadAll = useCallback(async () => {
     if (allReady) return;
     try {
-      const sn = await getDocs(collection(db, 'families'));
+      const c = collection(db, 'families');
+      const qs = member ? myIds.map((id) => query(c, where('siteId', '==', id))) : [c];
+      const sn = { docs: (await Promise.all(qs.map((q) => getDocs(q)))).flatMap((s) => s.docs) };
       setFamilies(sn.docs.map((d) => healFamily({ _id: d.id, ...d.data() })));
       sn.docs.forEach((d) => fresh.current.add(d.data().siteId)); setAllReady(true); setTick((t) => t + 1);
     } catch (e) { notify('تعذّر تحميل السجلات: ' + (e.code || e.message), true); }
-  }, [allReady, notify]);
+  }, [allReady, notify, member, myIds]);
 
   useEffect(() => { if (!profile || role === 'none') return; if (isSiteRole) loadSite(profile.siteId); else loadSites(); }, [profile, role, isSiteRole, loadSite, loadSites]);
   useEffect(() => { if (openSite) loadSite(openSite); }, [openSite, loadSite]);
@@ -94,7 +98,7 @@ export default function Page() {
   // مواقع بلا ملخص بعد: نحسبه مرة واحدة في الخلفية
   useEffect(() => {
     if (!staff) return;
-    const need = siteDocs.filter((s) => s.stats?.v !== 2 && !fresh.current.has(s.id) && !busy.current.has(s.id));
+    const need = siteDocs.filter((s) => (!member || myIds.includes(s.id)) && s.stats?.v !== 2 && !fresh.current.has(s.id) && !busy.current.has(s.id));
     if (need.length) (async () => { for (const s of need) await loadSite(s.id); })();
   }, [siteDocs, staff, loadSite]);
 
@@ -115,8 +119,9 @@ export default function Page() {
     const m = {};
     siteDocs.forEach((s) => (m[s.id] = { id: s.id, name: s.name, stats: s.stats, list: [] }));
     families.forEach((f) => { (m[f.siteId] ||= { id: f.siteId, name: f.siteName, list: [] }).list.push(f); });
+    if (member) Object.keys(m).forEach((id) => { if (!myIds.includes(id)) delete m[id]; });
     return m;
-  }, [families, siteDocs]);
+  }, [families, siteDocs, member, myIds]);
 
   const actions = useMemo(() => {
     const fail = (what) => (e) => { notify(`تعذّر ${what}: ${e.code || e.message}`, true); fresh.current.clear(); setTick((t) => t + 1); loadSites(); };
@@ -162,6 +167,22 @@ export default function Page() {
     };
   }, [notify, loadSites]);
 
+  // مسؤول الموقع لا يكتب في السجلات مباشرة: كل تغيير يصبح طلباً
+  const siteActions = useMemo(() => {
+    const plain = (o) => { const { _id, createdAt, updatedAt, ...rest } = o || {}; return JSON.parse(JSON.stringify(rest)); };
+    const send = (action, familyId, data, before) => addDoc(collection(db, 'requests'), { action, familyId, siteId: profile.siteId, data: { ...data, siteId: profile.siteId }, before, status: 'pendingMember', by: user.uid, createdAt: serverTimestamp() });
+    return {
+      ...actions, pending: true,
+      async save(rec) {
+        const old = families.find((f) => f._id === rec._id);
+        const id = rec._id || doc(collection(db, 'families')).id;
+        await send(old ? 'update' : 'create', id, plain(rec), old ? plain(old) : null);
+        return id;
+      },
+      async remove(id) { const old = plain(families.find((f) => f._id === id)); await send('delete', id, old, old); },
+    };
+  }, [actions, families, profile, user]);
+
   if (missingEnv.length) return (<div className="loginPage"><section className="formSide" style={{ gridColumn: '1 / -1' }}><div className="loginCard">
     <h1>إعدادات Firebase غير مكتملة</h1><p className="note">أضف هذه المتغيرات في Vercel (Settings ← Environment Variables) ثم أعد النشر:</p>
     <ul dir="ltr">{missingEnv.map((k) => <li key={k}><code>{k}</code></li>)}</ul></div></section></div>);
@@ -171,11 +192,11 @@ export default function Page() {
     return <div className="loginPage"><section className="formSide" style={{ gridColumn: '1 / -1' }}><div className="loginCard"><h1>لا توجد صلاحية</h1><p className="note">حسابك غير مفعّل بعد. أرسل هذا المعرّف لمدير المنطقة:</p><code>{user.uid}</code><br /><br /><button className="btn ghost" onClick={() => signOut(auth)}>تسجيل الخروج</button></div></section></div>;
 
   const NAV = [
-    ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
+    ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['requests', 'الطلبات', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
     ['equipment', 'العهد والتعهدات', ['admin', 'data', 'site']], ['meetings', 'المحاضر والزيارات', ['admin', 'data']], ['committees', 'الهيكل الإداري', ['admin', 'data']],
     ['delegates', 'مندوبو المواقع', ['admin', 'data']],
-    ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['admin', 'data']], ['users', 'المستخدمون', ['admin']],
-  ].filter((x) => x[2].includes(role));
+    ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['admin']], ['users', 'المستخدمون', ['admin']],
+  ].filter((x) => x[2].includes(role === 'datahead' ? (x[0] === 'import' ? 'admin' : 'data') : role));
   if (staff) NAV.unshift(['dashboard', 'لوحة التحكم']);
   const mySite = isSiteRole ? (sitesView[profile.siteId] || { id: profile.siteId, name: profile.siteName || 'موقعي', list: [] }) : null;
   const current = !isSiteRole && openSite ? sitesView[openSite] : null;
@@ -199,17 +220,18 @@ export default function Page() {
       {!online && <div className="offline">لا يوجد اتصال بالإنترنت. تعديلاتك تُحفظ على جهازك وتُرسل تلقائياً عند عودة الاتصال.</div>}
       {tab === 'dashboard' && staff && <Dashboard sites={Object.values(sitesView)} role={role} onSearch={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))} onOpenSite={(id) => { setSearchTarget(''); setTab('sites'); setOpenSite(id); }} onNav={(t) => { setTab(t); setOpenSite(null); }} />}
       {tab === 'users' && role === 'admin' && <UsersView sites={Object.values(sitesView)} notify={notify} />}
-      {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={actions} loading={siteLoading(mySite.id)} initialSearch={searchTarget} />}
+      {tab === 'sites' && isSiteRole && <SiteView site={mySite} all={families} actions={siteActions} canDelete loading={siteLoading(mySite.id)} initialSearch={searchTarget} />}
       {tab === 'sites' && !isSiteRole && (current
-        ? <SiteView canRename={staff} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} initialSearch={searchTarget} />
+        ? <SiteView canRename={full} canDelete={full} site={current} all={families} actions={actions} loading={siteLoading(current.id)} onBack={() => setOpenSite(null)} initialSearch={searchTarget} />
         : <SitesGrid sites={Object.values(sitesView)} onOpen={(id) => { setSearchTarget(''); setOpenSite(id); }} actions={actions}
-          canDelete={role === 'admin'} finder={(onTerm) => <FindFamilies onTerm={onTerm} families={families} ready={allReady} onNeed={loadAll} onOpen={(id, term) => { setSearchTarget(term); setOpenSite(id); }} />} />)}
-      {tab === 'import' && staff && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
+          canDelete={role === 'admin'} canAdd={full} finder={(onTerm) => <FindFamilies onTerm={onTerm} families={families} ready={allReady} onNeed={loadAll} onOpen={(id, term) => { setSearchTarget(term); setOpenSite(id); }} />} />)}
+      {tab === 'import' && full && <ImportView existing={families} ready={allReady} onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم الاستيراد ✓'); }} />}
       {tab === 'import' && role === 'admin' && <WipeSites onDone={async () => { fresh.current.clear(); setFamilies([]); setAllReady(false); await loadSites(); setTab('sites'); notify('تم حذف المواقع والأسر ✓'); }} />}
       {tab === 'delegates' && staff && <DelegatesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}
       {tab === 'committees' && staff && <CommitteesView canEdit={role === 'admin'} notify={notify} initialSearch={searchTarget} />}
       {tab === 'reports' && staff && <ReportsView sites={Object.values(sitesView)} ready={allReady} />}
       {(tab === 'equipment' || (tab === 'meetings' && staff)) && <Records key={tab} kind={tab} canEdit={staff} siteId={isSiteRole ? profile.siteId : ''} sites={Object.values(sitesView)} notify={notify} />}
+      {tab === 'requests' && <Requests role={role} siteIds={myIds} families={families} notify={notify} onApplied={(id) => { fresh.current.clear(); setFamilies([]); setAllReady(false); loadSite(id); }} />}
       {SOON[tab] && <div className="card soonBox"><h2>{NAV.find((x) => x[0] === tab)?.[1]}</h2><p>{SOON[tab]}</p><p className="note">هذه الوحدة قيد البناء ولم تُفعَّل بعد.</p></div>}
     </main>
     {toast && <div className={'toast' + (toast.bad ? ' bad' : '')} role="status">{toast.text}</div>}

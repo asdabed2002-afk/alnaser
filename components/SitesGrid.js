@@ -5,7 +5,7 @@ import { siteIdOf } from '../lib/importer';
 const n = (v) => (Number.isFinite(v) ? v : 0);
 const fmt = (v) => Number(v).toLocaleString('en');
 
-export default function SitesGrid({ sites, onOpen, actions, finder, canDelete }) {
+export default function SitesGrid({ sites, onOpen, actions, finder, canDelete, canAdd }) {
   const [query, setQuery] = useState('');
   const total = (k) => sites.reduce((a, s) => a + n(s.stats ? s.stats[k] : k === 'families' ? s.list.length : k === 'people' ? s.list.reduce((x, f) => x + n(f.members), 0) : s.list.filter((f) => f.needsReview).length), 0);
   async function add() {
@@ -22,7 +22,7 @@ export default function SitesGrid({ sites, onOpen, actions, finder, canDelete })
   const visible = match.length ? match : sites;
   return (<>
     <div className="pageHead"><h2>المواقع <span className="count">{sites.length}</span></h2>
-      <button type="button" className="btn" onClick={add}><Icon n="plus" s={16} /> إضافة موقع</button></div>
+      {canAdd && <button type="button" className="btn" onClick={add}><Icon n="plus" s={16} /> إضافة موقع</button>}</div>
     {!sites.length && <p className="note">لا توجد مواقع بعد. أضف موقعاً أو استورد ملف Excel.</p>}
     {sites.length > 0 && <>
       <div className="sitesHero">{[['موقع', sites.length], ['أسرة', total('families')], ['فرد', total('people')], ['للمراجعة', total('review')]].map(([l, v]) => <div key={l}><b>{fmt(v)}</b><span>{l}</span></div>)}</div>
