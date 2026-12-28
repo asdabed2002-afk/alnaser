@@ -312,3 +312,4 @@ main[data-tab=sites] .siteCard .delSite:hover,main[data-tab=sites] .siteCard .de
 .sitePick>div{display:flex;flex-wrap:wrap;gap:6px 16px;max-height:140px;overflow:auto;margin-bottom:8px}
 .orgFields .sitePick label{flex-direction:row;align-items:center;gap:6px}
 .sitePick>input{width:100%}
+.sitePick>textarea{width:100%}.sitePick strong{flex-basis:100%}

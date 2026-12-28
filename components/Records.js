@@ -8,8 +8,8 @@ import { saveExcel } from '../lib/excel';
 const KINDS = {
   meetings: {
     title: 'محاضر الاجتماعات والزيارات', add: 'إضافة محضر', col: 'meetings', head: 'title', sub: 'type',
-    fields: [['type', 'النوع', ['اجتماع مع مؤسسة أكتد', 'اجتماع مع اللجان', 'زيارة موقع', 'أخرى'], 1], ['title', 'الموضوع', 'text', 1], ['date', 'التاريخ', 'date', 1],
-      ['place', 'المواقع / المكان', 'sites'], ['attendees', 'الحضور', 'area'], ['notes', 'ما تم نقاشه / الملاحظات', 'area'], ['decisions', 'القرارات والتوصيات', 'area'], ['followUp', 'المتابعة (المسؤول والموعد)', 'area']],
+    fields: [['type', 'النوع', ['اجتماع مع مؤسسة أكتد', 'اجتماع مع اللجان', 'زيارة موقع', 'أخرى'], 1], ['title', 'الموضوع', 'text', 1], ['date', 'التاريخ', 'date', 1], ['time', 'الساعة', 'time'], ['venue', 'مكان الاجتماع', 'text'],
+      ['place', 'المواقع التي شملتها الزيارة', 'sites'], ['attendees', 'أسماء الحضور', 'people'], ['count', 'عدد الحضور', 'count'], ['notes', 'ما تم نقاشه / الملاحظات', 'area'], ['decisions', 'القرارات والتوصيات', 'area'], ['followUp', 'المتابعة (المسؤول والموعد)', 'area']],
   },
   // مجموعة equipment لها قواعد أمان جاهزة
   equipment: {
@@ -18,6 +18,8 @@ const KINDS = {
       ['receiver', 'الشخص المستلم', 'text', 1], ['role', 'صفته', 'text', 1], ['place', 'مكان العهدة', 'site', 1]],
   },
 };
+// أثناء التعديل: كل اسم في سطر. عند الحفظ: مفصولة بفواصل
+const lines = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export default function Records({ kind, canEdit, siteId, sites = [], notify }) {
@@ -26,6 +28,14 @@ export default function Records({ kind, canEdit, siteId, sites = [], notify }) {
   const [term, setTerm] = useState('');
   const [type, setType] = useState('');
   const [form, setForm] = useState(null);
+  const [people, setPeople] = useState([]); // [اسم اللجنة، أسماء الأعضاء]
+  useEffect(() => {
+    if (kind !== 'meetings') return;
+    getDocs(collection(db, 'committees'))
+      .then((sn) => setPeople(sn.docs.map((d) => d.data()).sort((a, b) => a.order - b.order).map((c) => [c.name, (c.members || []).map((m) => m.name)])))
+      .catch((e) => notify('تعذّر تحميل الهيكل الإداري: ' + (e.code || e.message), true));
+  }, [kind]);
+  const edit = (r) => setForm({ ...r, ...Object.fromEntries(k.fields.filter((f) => f[2] === 'sites' || f[2] === 'people').map(([f]) => [f, String(r[f] || '').split(/\n|،/).map((x) => x.trim()).filter(Boolean).join('\n')])) });
   const load = async () => {
     try {
       const c = collection(db, k.col);
@@ -37,6 +47,11 @@ export default function Records({ kind, canEdit, siteId, sites = [], notify }) {
   async function save(e) {
     e.preventDefault();
     const { id, createdAt, ...data } = form;
+    if (kind === 'meetings') {
+      data.count = lines(data.attendees).length || '';
+      data.attendees = lines(data.attendees).join('، ');
+      data.place = lines(data.place).join('، ');
+    }
     data.siteId = sites.find((s) => s.name === data.place)?.id || '';
     try {
       if (id) await updateDoc(doc(db, k.col, id), { ...data, updatedAt: serverTimestamp() });
@@ -75,26 +90,28 @@ ${custody ? '<p>أتعهد أنا المستلم المذكور أعلاه با�
         <summary><b>{r[k.head]}</b><span>{r[k.sub]}</span><time dir="ltr">{r.date}</time></summary>
         <dl>{k.fields.filter(([f]) => r[f] && f !== k.head).map(([f, l]) => <div key={f}><dt>{l.split(' (')[0]}</dt><dd>{r[f]}</dd></div>)}</dl>
         <div className="orgTools"><button type="button" onClick={() => print(r)}>{kind === 'equipment' ? 'طباعة التعهد' : 'طباعة المحضر'}</button>
-          {canEdit && <><button type="button" onClick={() => setForm(r)}>تعديل</button><button type="button" className="danger" onClick={() => del(r)}>حذف</button></>}</div>
+          {canEdit && <><button type="button" onClick={() => edit(r)}>تعديل</button><button type="button" className="danger" onClick={() => del(r)}>حذف</button></>}</div>
       </details>))}</div>
     {form && (<div className="orgModal" role="dialog" aria-modal="true" aria-label={k.add}><div>
       <h3>{form.id ? 'تعديل' : k.add}</h3>
       <form onSubmit={save}>
         <div className="orgFields">{k.fields.map(([f, l, t, req]) => {
           const p = { value: form[f] || '', required: !!req, onChange: (e) => setForm({ ...form, [f]: e.target.value }) };
-          if (t === 'sites') {
-            const names = sites.map((s) => s.name);
-            const picked = (form.place || '').split('، ').filter(Boolean);
-            const others = picked.filter((x) => !names.includes(x)).join('، ');
-            const put = (a) => setForm({ ...form, place: a.filter(Boolean).join('، ') });
-            return (<fieldset key={f} className="wide sitePick"><legend>{l} (اختر موقعاً أو أكثر)</legend>
-              <div>{names.map((s) => <label key={s}><input type="checkbox" checked={picked.includes(s)} onChange={(e) => put(e.target.checked ? [...picked, s] : picked.filter((x) => x !== s))} />{s}</label>)}</div>
-              <input aria-label="مكان آخر" placeholder="مكان آخر غير الموجود في القائمة" value={others} onChange={(e) => put([...picked.filter((x) => names.includes(x)), e.target.value])} />
+          if (t === 'count') return <label key={f}>{l}<input readOnly value={lines(form.attendees).length} /></label>;
+          if (t === 'sites' || t === 'people') {
+            const groups = t === 'sites' ? [['', sites.map((s) => s.name)]] : people;
+            const names = groups.flatMap((g) => g[1]);
+            const picked = String(form[f] || '').split('\n');
+            const put = (a) => setForm({ ...form, [f]: a.join('\n') });
+            return (<fieldset key={f} className="wide sitePick"><legend>{l} (اختر واحداً أو أكثر)</legend>
+              {t === 'people' && !names.length && <p className="note">لا توجد أسماء في الهيكل الإداري.</p>}
+              {groups.map(([g, list]) => <div key={g}>{g && <strong>{g}</strong>}{list.map((n) => <label key={n}><input type="checkbox" checked={picked.includes(n)} onChange={(e) => put(e.target.checked ? [...picked.filter(Boolean), n] : picked.filter((x) => x !== n))} />{n}</label>)}</div>)}
+              <textarea rows={2} aria-label="إضافة من خارج القائمة" placeholder={t === 'people' ? 'حضور من خارج الهيكل (مثل موظفي أكتد): كل اسم في سطر' : 'مكان آخر: كل مكان في سطر'} value={picked.filter((x) => !names.includes(x)).join('\n')} onChange={(e) => put([...picked.filter((x) => names.includes(x)), e.target.value])} />
             </fieldset>);
           }
           return (<label key={f} className={t === 'area' ? 'wide' : ''}>{l}{req ? ' *' : ''}
             {t === 'area' ? <textarea rows={3} {...p} /> : Array.isArray(t) ? <select {...p}>{t.map((o) => <option key={o}>{o}</option>)}</select>
-              : <><input type={t === 'date' ? 'date' : 'text'} list={t === 'site' ? 'recSites' : undefined} {...p} /></>}
+              : <><input type={t === 'date' || t === 'time' ? t : 'text'} list={t === 'site' ? 'recSites' : undefined} {...p} /></>}
           </label>);
         })}</div>
         <datalist id="recSites">{sites.map((s) => <option key={s.id} value={s.name} />)}</datalist>
