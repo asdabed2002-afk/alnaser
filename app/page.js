@@ -56,7 +56,20 @@ export default function Page() {
     if (u) { const s = await getDoc(doc(db, 'users', u.uid)); setProfile(s.exists() ? s.data() : { role: 'none' }); }
     else setProfile(null);
   }); }, []);
-  useEffect(() => { if (profile?.role === 'site') setTab('sites'); }, [profile]);
+  // رقم الصفحة في الرابط (#sites) ليعمل «فتح في تبويب جديد» وزر الرجوع
+  useEffect(() => {
+    if (!profile) return;
+    const read = () => {
+      const h = window.location.hash.slice(1);
+      if (profile.role === 'site') setTab(['sites', 'requests', 'nominations', 'equipment'].includes(h) ? h : 'sites');
+      else setTab(h || 'dashboard');
+      setOpenSite(null);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, [profile]);
+  useEffect(() => { if (profile) window.history.replaceState(null, '', '#' + tab); }, [tab]);
 
   const role = profile?.role; const isSiteRole = role === 'site'; const full = role === 'admin' || role === 'datahead'; const member = role === 'data'; const staff = full || member;
   const myIds = useMemo(() => (isSiteRole ? [profile.siteId] : profile?.siteIds || []), [profile, isSiteRole]);
@@ -206,8 +219,8 @@ export default function Page() {
     <aside className="side">
       <div className="brand"><Logo size={44} /><div><strong>لجنة النصر الغربي - اكتد</strong><small>{ROLES[role]}</small></div></div>
       <nav>{NAV.map(([id, label]) => (
-        <button key={id} aria-current={tab === id} onClick={() => { setTab(id); setOpenSite(null); }}>
-          <Icon n={id} /><span>{label}</span>{SOON[id] && <em>قريباً</em>}</button>))}</nav>
+        <a key={id} href={'#' + id} aria-current={tab === id} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; setTab(id); setOpenSite(null); }}>
+          <Icon n={id} /><span>{label}</span>{SOON[id] && <em>قريباً</em>}</a>))}</nav>
       <div className="me"><small>{user.email}</small><button onClick={() => signOut(auth)}><Icon n="out" s={16} /> خروج</button></div>
     </aside>
     <main data-tab={tab === 'sites' && !current && !isSiteRole ? 'sites' : tab}>

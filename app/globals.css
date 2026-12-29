@@ -10,9 +10,9 @@ h2{margin:6px 0 0;font-size:24px;font-weight:600}h3{margin:0;font-size:18px}h4{m
 .brand strong{display:block;font-size:16px}.brand small{color:#8fb0a8}
 .logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#14b8a6,#0f766e);display:grid;place-items:center;font-size:24px;font-weight:700;color:#fff;margin:0 auto 10px}.logo.sm{width:40px;height:40px;font-size:20px;margin:0;flex:none}
 .side nav{display:flex;flex-direction:column;gap:3px;flex:1;overflow-y:auto}
-.side nav button{display:flex;align-items:center;gap:12px;background:none;border:0;color:#bcd1cc;padding:11px 12px;border-radius:10px;text-align:right}
-.side nav button span{flex:1}.side nav button:hover{background:#1b3a34;color:#fff}
-.side nav button[aria-current=true]{background:#0f766e;color:#fff;font-weight:600}
+.side nav :is(button,a){display:flex;align-items:center;gap:12px;background:none;border:0;color:#bcd1cc;padding:11px 12px;border-radius:10px;text-align:right}
+.side nav :is(button,a) span{flex:1}.side nav :is(button,a):hover{background:#1b3a34;color:#fff}
+.side nav :is(button,a)[aria-current=true]{background:#0f766e;color:#fff;font-weight:600}
 .side em{font-style:normal;font-size:11px;background:#2a463f;color:#9fbab3;padding:1px 8px;border-radius:99px}
 .me{border-top:1px solid #26433d;padding:14px 10px 0;display:flex;flex-direction:column;gap:8px}.me small{color:#8fb0a8;word-break:break-all}
 .me button{display:flex;gap:8px;align-items:center;justify-content:center;background:none;border:1px solid #3a5a53;color:#fff;padding:8px;border-radius:10px}.me button:hover{background:#1b3a34}
@@ -65,7 +65,7 @@ tr.rowWarn{background:#fffaf0}.empty{text-align:center;color:var(--muted);paddin
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 22px;border-radius:99px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:80}.toast.bad{background:var(--bad)}
 .soonBox{max-width:620px}
 code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all}
-@media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;padding:12px}.side nav{flex-direction:row;overflow-x:auto}.side nav button{white-space:nowrap}.brand,.me{display:none}main{padding:18px 14px 50px}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;padding:12px}.side nav{flex-direction:row;overflow-x:auto}.side nav :is(button,a){white-space:nowrap}.brand,.me{display:none}main{padding:18px 14px 50px}}
 @media print{.side,.bar,.acts,.pager{display:none}.shell{display:block}}
 .grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
 .siteCard{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);overflow:hidden;transition:transform .18s,box-shadow .18s}
@@ -85,8 +85,8 @@ code{background:var(--bg);padding:3px 8px;border-radius:6px;word-break:break-all
 .offline{background:#fff4dc;color:#92400e;border:1px solid #f0cf8e;border-radius:12px;padding:10px 16px;margin-bottom:16px;font-size:14px}
 /* ===== هوية جديدة: أخضر عميق + ذهبي ===== */
 :root{--ink:#14241d;--brand:#2e7d5b;--brand-d:#1f5a41;--brand-l:#e4f1ea;--gold:#c9a24d;--bg:#f2f5f2}
-.side{background:linear-gradient(180deg,#14281f,#1d3b2d)}.side nav button:hover{background:#25483a}
-.side nav button[aria-current=true]{background:linear-gradient(90deg,#2e7d5b,#256a4c);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.side{background:linear-gradient(180deg,#14281f,#1d3b2d)}.side nav :is(button,a):hover{background:#25483a}
+.side nav :is(button,a)[aria-current=true]{background:linear-gradient(90deg,#2e7d5b,#256a4c);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .logoImg{border-radius:50%;object-fit:cover;background:#fff;flex:none}
 .logo{background:linear-gradient(135deg,#3b8a62,#1f5a41)}.btn{background:linear-gradient(135deg,#3b8a62,#24543e);border-color:#24543e}.btn:hover{background:#1f5a41}
 .btn.ghost{background:#fff;border-color:var(--line)}.btn.warnBtn{background:var(--warn);border-color:var(--warn)}
@@ -211,11 +211,11 @@ body{background:#f2f6f3 radial-gradient(#dfe8e2 1px,transparent 1px);background-
 .shell{grid-template-columns:290px minmax(0,1fr)}
 .side{background:#fff;color:#14241d;margin:14px;height:calc(100vh - 28px);top:14px;border-radius:28px;border:1px solid #e3ebe6;box-shadow:0 12px 34px rgba(20,56,40,.08)}
 .brand{border-color:#edf2ef}.brand small{color:#71857b}
-.side nav button{color:#2c4137;border-radius:16px;font-weight:600;transition:background .2s,transform .2s}
-.side nav button svg{box-sizing:content-box;padding:8px;border-radius:12px;background:#f0f5f2}
-.side nav button:hover{background:#eef5f1;color:#14241d;transform:translateX(-4px)}
-.side nav button[aria-current=true]{background:linear-gradient(90deg,#2f7a57,#1d4a35);color:#fff;box-shadow:0 10px 22px rgba(29,74,53,.3)}
-.side nav button[aria-current=true] svg{background:rgba(255,255,255,.16)}
+.side nav :is(button,a){color:#2c4137;border-radius:16px;font-weight:600;transition:background .2s,transform .2s}
+.side nav :is(button,a) svg{box-sizing:content-box;padding:8px;border-radius:12px;background:#f0f5f2}
+.side nav :is(button,a):hover{background:#eef5f1;color:#14241d;transform:translateX(-4px)}
+.side nav :is(button,a)[aria-current=true]{background:linear-gradient(90deg,#2f7a57,#1d4a35);color:#fff;box-shadow:0 10px 22px rgba(29,74,53,.3)}
+.side nav :is(button,a)[aria-current=true] svg{background:rgba(255,255,255,.16)}
 .side em{background:#f3ead4;color:#8a6a2f}.me{border-color:#edf2ef}.me small{color:#71857b}.me button{color:#b3202a;border-color:#f0d4d6}.me button:hover{background:#fdecec}
 .heroDash{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:22px;color:#fff;border-radius:30px;padding:30px 34px;margin-bottom:20px;background:radial-gradient(circle at 85% 10%,rgba(84,160,120,.45),transparent 45%),linear-gradient(130deg,#1e3d2e,#2b5a43,#1a3427);background-size:100% 100%,200% 200%;animation:heroMove 12s ease-in-out infinite alternate,rise .5s ease both;box-shadow:0 18px 40px rgba(24,60,44,.25)}
 .heroDash h2{font-size:34px;margin:10px 0 2px}.heroDash p{margin:0 0 14px;color:#c4d8cd}
@@ -239,7 +239,7 @@ body{background:#f2f6f3 radial-gradient(#dfe8e2 1px,transparent 1px);background-
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes heroMove{to{background-position:0 0,100% 100%}}
 @keyframes pulse{50%{opacity:.3}}
-@media(max-width:860px){.shell{grid-template-columns:1fr}.side{margin:8px;height:auto;border-radius:20px}.heroDash{padding:22px}.side nav button svg{padding:4px}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.side{margin:8px;height:auto;border-radius:20px}.heroDash{padding:22px}.side nav :is(button,a) svg{padding:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ===== صفحة الموقع، الهيكل الإداري، المندوبون ===== */
@@ -273,10 +273,10 @@ main>.pageHead .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,2
 /* قائمة جانبية مضغوطة تتسع لكل الصفحات */
 .brand{padding-bottom:10px;margin-bottom:8px}
 .side{padding:14px 10px}.side nav{gap:2px;min-height:0;scrollbar-width:none}.side nav::-webkit-scrollbar{display:none}
-.side nav button{flex:none;padding:5px 10px;gap:10px;font-size:14px;border-radius:13px;white-space:nowrap}
-.side nav button svg{padding:5px;border-radius:9px}
+.side nav :is(button,a){flex:none;padding:5px 10px;gap:10px;font-size:14px;border-radius:13px;white-space:nowrap}
+.side nav :is(button,a) svg{padding:5px;border-radius:9px}
 .me{padding-top:8px;gap:6px}.me button{padding:5px}
-@media(max-height:720px){.me small{display:none}.side nav button{padding:3px 10px}}
+@media(max-height:720px){.me small{display:none}.side nav :is(button,a){padding:3px 10px}}
 .sitesHero{border-radius:24px}
 
 /* في صفحة المواقع خانة بحث واحدة */
@@ -313,3 +313,4 @@ main[data-tab=sites] .siteCard .delSite:hover,main[data-tab=sites] .siteCard .de
 .orgFields .sitePick label{flex-direction:row;align-items:center;gap:6px}
 .sitePick>input{width:100%}
 .sitePick>textarea{width:100%}.sitePick strong{flex-basis:100%}
+.side nav a{text-decoration:none}
