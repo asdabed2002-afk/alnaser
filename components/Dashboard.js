@@ -7,7 +7,7 @@ import { Icon } from './Icons';
 import CountUp from './CountUp';
 
 const fmt = (v) => Number(v || 0).toLocaleString('en');
-const ROLE = { datahead: 'مسؤول ملف البيانات', admin: 'مدير المنطقة', data: 'عضو بيانات' };
+const ROLE = { datahead: 'مسؤول ملف البيانات', deputy: 'نائبة مدير المنطقة', admin: 'مدير المنطقة', data: 'عضو بيانات' };
 
 function Donut({ parts, center, label }) {
   const total = parts.reduce((t, p) => t + p.v, 0); const R = 42; const C = 2 * Math.PI * R; let off = 0;

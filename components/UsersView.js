@@ -54,7 +54,7 @@ export default function UsersView({ sites, notify }) {
       <h3 style={{ marginTop: 0 }}>إضافة مستخدم</h3>
       <div className="orgFields">
         <label>اسم المدير<input value={f.name} onChange={set('name')} /></label>
-        <label>الصلاحية<select value={f.role} onChange={set('role')}><option value="site">مدير موقع</option><option value="data">عضو بيانات</option><option value="datahead">مسؤول ملف البيانات</option></select></label>
+        <label>الصلاحية<select value={f.role} onChange={set('role')}><option value="site">مدير موقع</option><option value="data">عضو بيانات</option><option value="datahead">مسؤول ملف البيانات</option><option value="deputy">نائبة مدير المنطقة</option></select></label>
         {f.role === 'site' && <label>الموقع<select value={f.siteId} onChange={set('siteId')}><option value="">— اختر —</option>{sorted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
         <label>البريد الإلكتروني<input type="email" dir="ltr" autoComplete="off" value={f.email} onChange={set('email')} /></label>
         <label>كلمة المرور<input type="password" autoComplete="new-password" value={f.password} onChange={set('password')} /></label>
@@ -67,7 +67,7 @@ export default function UsersView({ sites, notify }) {
       {!list && <p className="note">جارٍ التحميل…</p>}
       {(list || []).map((u) => (
         <article key={u.id}>
-          <header><b>{u.name || u.email || u.id}</b><em>{{ admin: 'مدير المنطقة', data: 'عضو بيانات', datahead: 'مسؤول ملف البيانات', site: 'مدير موقع' }[u.role] || u.role}</em><small dir="ltr">{u.email}</small>
+          <header><b>{u.name || u.email || u.id}</b><em>{{ admin: 'مدير المنطقة', data: 'عضو بيانات', datahead: 'مسؤول ملف البيانات', deputy: 'نائبة مدير المنطقة', site: 'مدير موقع' }[u.role] || u.role}</em><small dir="ltr">{u.email}</small>
             {u.role !== 'admin' && <span className="orgTools">
               {u.role === 'site' && <select aria-label="الموقع" value={sites.some((s) => s.id === u.siteId) ? u.siteId : ''} onChange={(e) => e.target.value && save(u.id, link(e.target.value), 'تم تغيير الموقع ✓').catch((x) => notify('تعذّر الحفظ: ' + x.code, true))}>
                 <option value="">الموقع غير موجود، اختر</option>{sorted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}

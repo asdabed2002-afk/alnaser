@@ -36,7 +36,7 @@ export default function GlobalSearch({ profile, role, onChoose }) {
           ? Promise.all(mine.map((id) => getDocs(query(collection(db, 'families'), where('siteId', '==', id))))).then((l) => ({ docs: l.flatMap((x) => x.docs) }))
           : getDocs(familyQuery);
         const tasks = [getFamilies, getDocs(collection(db, 'sites')).then((x) => (role === 'data' ? { docs: x.docs.filter((d) => mine.includes(d.id)) } : x))];
-        if (role === 'admin' || role === 'data' || role === 'datahead') tasks.push(getDocs(collection(db, 'committees')), getDocs(collection(db, 'delegates')));
+        if (role === 'admin' || role === 'data' || role === 'datahead') tasks.push(role === 'data' ? Promise.resolve({ docs: [] }) : getDocs(collection(db, 'committees')), getDocs(collection(db, 'delegates')));
         const [familiesSnap, sitesSnap, committeesSnap, delegatesSnap] = await Promise.all(tasks);
         setData({
           families: familiesSnap.docs.map((d) => ({ id: d.id, ...d.data() })),

@@ -3,7 +3,8 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
     function signedIn() { return request.auth != null && exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
-    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    function isManager() { return signedIn() && me().role == 'admin'; }        // مدير المنطقة
+    function isAdmin() { return isManager() || (signedIn() && me().role == 'deputy'); }  // المدير أو نائبته
     function isHead() { return signedIn() && me().role == 'datahead'; }       // مسؤول ملف البيانات
     function isMember() { return signedIn() && me().role == 'data'; }         // عضو بيانات
     function isData() { return isHead() || isMember(); }
@@ -12,12 +13,13 @@ service cloud.firestore {
     function ownSite(siteId) { return signedIn() && me().role == 'site' && me().siteId == siteId; }
 
     match /users/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
+      allow read: if request.auth != null && (request.auth.uid == uid || isManager());
+      allow write: if isManager();
     }
     match /sites/{id} {
       allow read: if signedIn();
-      allow create, delete: if isFull();
+      allow create: if isFull();
+      allow delete: if isManager() || isHead();
       allow update: if isFull() || mine(id);
     }
     match /families/{id} {
@@ -46,8 +48,8 @@ service cloud.firestore {
     }
     // ---- جاهزة للوحدات القادمة ----
     match /equipment/{id} {
-      allow read: if isAdmin() || isData() || ownSite(resource.data.siteId);
-      allow write: if isAdmin() || isData();
+      allow read: if isFull() || ownSite(resource.data.siteId);
+      allow write: if isFull();
     }
     match /meetings/{id} {
       allow read, write: if isAdmin() || isData();
@@ -66,7 +68,7 @@ service cloud.firestore {
       allow write: if isAdmin();
       match /{sub=**} {
         allow read: if isAdmin() || isData();
-        allow write: if isAdmin() || isData();
+        allow write: if isFull();
       }
     }
     match /delegates/{id} {

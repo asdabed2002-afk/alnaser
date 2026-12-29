@@ -5,7 +5,7 @@ import { db } from '../lib/firebase';
 import { prepare, siteIdOf } from '../lib/importer';
 
 export default function ImportView({ existing, ready, onDone }) {
-  const [prep, setPrep] = useState(null); const [extra, setExtra] = useState([]); // أسطر مكررة اختار المستخدم استيرادها const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  const [prep, setPrep] = useState(null); const [extra, setExtra] = useState([]); /* أسطر مكررة اختار المستخدم استيرادها */ const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
   async function pick(e) {
     const file = e.target.files?.[0]; if (!file) return;
     setMsg(''); setBusy(true);
