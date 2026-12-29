@@ -222,7 +222,7 @@ export default function Page() {
 
   return (<div className="shell">
     <aside className="side">
-      <div className="brand"><Logo size={44} /><div><strong>لجنة النصر الغربي - اكتد</strong><small>{ROLES[profile.role]}</small></div></div>
+      <div className="brand"><Logo size={44} /><div><strong>لجنة النصر الغربي - اكتد</strong><small>{ROLES[profile?.role]}</small></div></div>
       <nav>{NAV.map(([id, label]) => (
         <a key={id} href={'#' + id} aria-current={tab === id} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; setTab(id); setOpenSite(null); }}>
           <Icon n={id} /><span>{label}</span>{SOON[id] && <em>قريباً</em>}</a>))}</nav>
