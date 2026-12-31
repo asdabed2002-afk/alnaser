@@ -1,4 +1,5 @@
 'use client';
+import { canExport } from '../lib/log';
 import { useEffect, useState } from 'react';
 import { collection, deleteDoc, doc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import * as XLSX from 'xlsx';
@@ -66,7 +67,7 @@ export default function DelegatesView({ canEdit, notify, initialSearch = '' }) {
   return (<>
     <div className="pageHead"><h2>مندوبو المواقع {list && <span className="count">{all.length}</span>}</h2>
       <div className="orgActions">
-        {all.length > 0 && <button type="button" className="btn" onClick={exportXlsx}>تصدير Excel</button>}
+        {canExport() && all.length > 0 && <button type="button" className="btn" onClick={exportXlsx}>تصدير Excel</button>}
         {canEdit && list && <><button type="button" className="btn" onClick={() => setForm({})}>إضافة موقع</button>
           <label className="btn">رفع الملف<input type="file" accept=".xlsx" hidden onChange={pick} /></label></>}
       </div></div>

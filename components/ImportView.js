@@ -1,15 +1,17 @@
 'use client';
 import { useState } from 'react';
-import { collection, doc, getDocs, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { prepare, siteIdOf } from '../lib/importer';
+import { logAction } from '../lib/log';
+import { Icon } from './Icons';
 
-export default function ImportView({ existing, ready, onDone }) {
-  const [prep, setPrep] = useState(null); const [extra, setExtra] = useState([]); /* أسطر مكررة اختار المستخدم استيرادها */ const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+export default function ImportView({ existing, ready, onDone, site, uid }) {
+  const [prep, setPrep] = useState(null); const [extra, setExtra] = useState([]); /* أسطر مكررة اختار المستخدم استيرادها */ const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [sent, setSent] = useState(0);
   async function pick(e) {
-    const file = e.target.files?.[0]; if (!file) return;
+    const file = (e.dataTransfer || e.target).files?.[0]; if (!file) return;
     setMsg(''); setBusy(true);
-    try { setExtra([]); setPrep(await prepare(file, new Set(existing.map((f) => f.idNo)))); }
+    try { setSent(0); setExtra([]); setPrep(await prepare(file, new Set(existing.map((f) => f.idNo)))); }
     catch { setMsg('تعذّرت قراءة الملف. تأكد أنه .xlsx بنفس أعمدة النموذج.'); setPrep(null); }
     setBusy(false);
   }
@@ -33,6 +35,12 @@ export default function ImportView({ existing, ready, onDone }) {
   async function save() {
     setBusy(true); setMsg('');
     try {
+      if (site) { // مسؤول الموقع: كل أسرة تصبح طلباً على موقعه
+        for (let i = 0; i < fams.length; i += 20) await Promise.all(fams.slice(i, i + 20).map((f) => addDoc(collection(db, 'requests'), {
+          action: 'create', familyId: doc(collection(db, 'families')).id, siteId: site.id, data: JSON.parse(JSON.stringify({ ...f, siteId: site.id, siteName: site.name })), before: null, status: 'pendingMember', by: uid, createdAt: serverTimestamp() })));
+        logAction('استيراد Excel (بانتظار الموافقة)', `${fams.length} أسرة`);
+        setPrep(null); setMsg(''); setSent(fams.length); setBusy(false); return;
+      }
       const batchId = Date.now().toString(36); const ops = [];
       // ربط الأسماء بالمواقع الموجودة (قد يكون اسم موقع قد عُدّل)
       const found = (await getDocs(collection(db, 'sites'))).docs.map((d) => ({ id: d.id, name: d.data().name }));
@@ -44,15 +52,21 @@ export default function ImportView({ existing, ready, onDone }) {
         ops.slice(i, i + 400).forEach((o) => (o.merge ? b.set(o.ref, o.data, { merge: true }) : b.set(o.ref, o.data)));
         await b.commit();
       }
+      logAction('استيراد Excel', `${fams.length} أسرة`, '');
       onDone();
     } catch (e) { setMsg('فشل الحفظ: ' + (e.code || e.message)); }
     setBusy(false);
   }
   return (<>
     <div className="pageHead"><h2>استيراد من Excel</h2></div>
-    <div className="drop"><p><b>اختر ملف Excel للموقع</b> (نفس نموذج المواقع)</p><input type="file" accept=".xlsx" onChange={pick} disabled={!ready} />
-      {!ready && <p className="note">جارٍ تجهيز فحص التكرار (تحميل الهويات الحالية)…</p>}
-      <p className="note">تُستورد كل السجلات. الناقص يدخل ويُعلَّم «مراجعة». المكرر برقم الهوية يُعرض عليك ولا يدخل إلا إذا اخترته.</p></div>
+    <label className="upload" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (ready && !busy) pick(e); }}>
+      <Icon n="import" s={40} />
+      <b>{ready ? 'اسحب ملف Excel إلى هنا أو اضغط للاختيار' : 'جارٍ تجهيز فحص التكرار…'}</b>
+      <span>{site ? `الأسر ستُرسل لموقع «${site.name}» وتنتظر الموافقة` : 'ملف .xlsx بنفس أعمدة نموذج المواقع'}</span>
+      <input type="file" accept=".xlsx" className="srOnly" onChange={pick} disabled={!ready || busy} />
+    </label>
+    <ol className="steps"><li className={prep ? '' : 'on'}>اختيار الملف</li><li className={prep ? 'on' : ''}>مراجعة المكرر</li><li>{site ? 'إرسال للموافقة' : 'الحفظ'}</li></ol>
+    {sent > 0 && <p className="note">تم إرسال {sent} طلب ✓ تابعها من صفحة «الطلبات».</p>}
     {busy && <p className="note">جارٍ المعالجة…</p>}{msg && <div className="err">{msg}</div>}
     {prep && (<>
       <div className="stats">
@@ -61,7 +75,7 @@ export default function ImportView({ existing, ready, onDone }) {
         <div className="stat warn"><b>{prep.review}</b><span>بحاجة مراجعة</span></div>
         <div className="stat warn"><b>{prep.dupes}</b><span>هويات مكررة</span></div>
       </div>
-      <p className="note">المواقع في الملف: {prep.sites.join('، ')}</p>
+      <p className="note">{site ? `الموقع: ${site.name}` : `المواقع في الملف: ${prep.sites.join('، ')}`}</p>
       {dups.length > 0 && (<div className="recList" style={{ marginBottom: 14 }}>
         <p className="err">{dups.length} أسرة مكررة برقم الهوية. لن تُستورد إلا إذا علّمت عليها.</p>
         {dups.map(({ f, where }) => (<label key={f.sourceLine} className="rec">
@@ -69,7 +83,7 @@ export default function ImportView({ existing, ready, onDone }) {
           <b>{f.headName}</b> • <span dir="ltr">{f.idNo}</span> • سطر {f.sourceLine} — {where}
         </label>))}
       </div>)}
-      <button className="btn" disabled={busy || !fams.length} onClick={save}>حفظ {fams.length} أسرة في النظام</button>
+      <button className="btn" disabled={busy || !fams.length} onClick={save}>{site ? 'إرسال' : 'حفظ'} {fams.length} أسرة</button>
     </>)}
   </>);
 }

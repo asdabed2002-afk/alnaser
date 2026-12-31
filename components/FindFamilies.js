@@ -1,4 +1,5 @@
 'use client';
+import { canExport } from '../lib/log';
 import { useMemo, useState } from 'react';
 import { saveExcel } from '../lib/excel';
 
@@ -38,7 +39,7 @@ export default function FindFamilies({ families, ready, onNeed, onOpen, onTerm }
       <div className="row">
         <button type="button" className={'chipBtn' + (mode === 'id' ? ' on' : '')} onClick={() => { setTerm(''); onTerm(''); toggle('id'); }}>المكرر برقم الهوية</button>
         <button type="button" className={'chipBtn' + (mode === 'name' ? ' on' : '')} onClick={() => { setTerm(''); onTerm(''); toggle('name'); }}>المكرر بالاسم</button>
-        {groups.length > 0 && <button type="button" className="chipBtn" onClick={exportDup}>تصدير المكرر Excel</button>}
+        {canExport() && groups.length > 0 && <button type="button" className="chipBtn" onClick={exportDup}>تصدير المكرر Excel</button>}
       </div>
       {!ready && (q || mode) && <p className="note">جارٍ تحميل كل السجلات…</p>}
       {ready && q.length > 1 && <><p className="note">النتائج: {found.length}</p>{found.slice(0, limit).map((f, i) => { const n = sitesOf(f); return row(f, i, n > 1 ? n : 0); })}</>}

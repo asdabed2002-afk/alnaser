@@ -25,7 +25,7 @@ service cloud.firestore {
     match /families/{id} {
       allow read: if isFull() || mine(resource.data.siteId) || ownSite(resource.data.siteId);
       allow create: if isFull() || mine(request.resource.data.siteId);
-      allow update: if isFull() || (mine(resource.data.siteId) && mine(request.resource.data.siteId));
+      allow update: if isFull();
       allow delete: if isFull();
     }
     match /requests/{id} {
@@ -42,7 +42,7 @@ service cloud.firestore {
           ? !exists(family(request.resource.data.familyId))
           : get(family(request.resource.data.familyId)).data.siteId == request.resource.data.siteId);
       allow update: if sameRequest() && (
-        (mine(resource.data.siteId) && resource.data.status == 'pendingMember' && request.resource.data.status in ['pendingMember', 'pendingHead', 'rejected'])
+        (mine(resource.data.siteId) && resource.data.status == 'pendingMember' && request.resource.data.data == resource.data.data && request.resource.data.status in ['pendingMember', 'pendingHead', 'rejected'])
         || (isFull() && resource.data.status == 'pendingHead' && request.resource.data.status in ['pendingHead', 'approved', 'rejected']));
       allow delete: if isAdmin();
     }
@@ -52,7 +52,8 @@ service cloud.firestore {
       allow write: if isFull();
     }
     match /meetings/{id} {
-      allow read, write: if isAdmin() || isData();
+      allow read, create: if isAdmin() || isData();
+      allow update, delete: if isFull();
     }
     match /nominationRequests/{id} {
       allow read: if signedIn();
@@ -76,8 +77,8 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     match /auditLog/{id} {
-      allow create: if signedIn();
-      allow read: if isAdmin();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if isFull() || ownSite(resource.data.siteId);
     }
   }
 }

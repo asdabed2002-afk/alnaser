@@ -1,7 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
+import { logAction, setMe } from '../lib/log';
 import Logo from './Logo';
 import { Icon } from './Icons';
 
@@ -12,7 +14,8 @@ export default function Login() {
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   async function go(e) {
     e.preventDefault(); setErr(''); setBusy(true);
-    try { await signInWithEmailAndPassword(auth, email, pw); }
+    try { const c = await signInWithEmailAndPassword(auth, email, pw);
+      const u = (await getDoc(doc(db, 'users', c.user.uid))).data() || {}; setMe(u); logAction('تسجيل دخول', u.siteName || ''); }
     catch (x) { setErr(x.code === 'auth/invalid-api-key' ? 'إعدادات Firebase غير صحيحة.' : 'البريد أو كلمة المرور غير صحيحة.'); }
     setBusy(false);
   }

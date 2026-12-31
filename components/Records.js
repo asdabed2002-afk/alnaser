@@ -1,4 +1,5 @@
 'use client';
+import { canExport } from '../lib/log';
 import { useEffect, useState } from 'react';
 import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -76,7 +77,7 @@ ${custody ? '<p>أتعهد أنا المستلم المذكور أعلاه با�
   return (<>
     <div className="pageHead"><h2>{k.title} {list && <span className="count">{list.length}</span>}</h2>
       <div className="orgActions">
-        {shown.length > 0 && <button type="button" className="btn" onClick={exportXlsx}>تصدير Excel</button>}
+        {canExport() && shown.length > 0 && <button type="button" className="btn" onClick={exportXlsx}>تصدير Excel</button>}
         {canEdit && <button type="button" className="btn" onClick={() => setForm({ type: kind === 'meetings' ? k.fields[0][2][0] : '', date: new Date().toLocaleDateString('en-CA') })}>{k.add}</button>}
       </div></div>
     <div className="recFilters">
@@ -90,7 +91,7 @@ ${custody ? '<p>أتعهد أنا المستلم المذكور أعلاه با�
         <summary><b>{r[k.head]}</b><span>{r[k.sub]}</span><time dir="ltr">{r.date}</time></summary>
         <dl>{k.fields.filter(([f]) => r[f] && f !== k.head).map(([f, l]) => <div key={f}><dt>{l.split(' (')[0]}</dt><dd>{r[f]}</dd></div>)}</dl>
         <div className="orgTools"><button type="button" onClick={() => print(r)}>{kind === 'equipment' ? 'طباعة التعهد' : 'طباعة المحضر'}</button>
-          {canEdit && <><button type="button" onClick={() => edit(r)}>تعديل</button><button type="button" className="danger" onClick={() => del(r)}>حذف</button></>}</div>
+          {canEdit && canExport() && <><button type="button" onClick={() => edit(r)}>تعديل</button><button type="button" className="danger" onClick={() => del(r)}>حذف</button></>}</div>
       </details>))}</div>
     {form && (<div className="orgModal" role="dialog" aria-modal="true" aria-label={k.add}><div>
       <h3>{form.id ? 'تعديل' : k.add}</h3>

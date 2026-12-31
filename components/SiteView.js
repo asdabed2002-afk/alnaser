@@ -29,7 +29,9 @@ function computeStats(list) {
   };
 }
 
-export default function SiteView({ site, all, onBack, actions, loading, canRename, canDelete, initialSearch = '' }) {
+import { canExport } from '../lib/log';
+
+export default function SiteView({ site, all, onBack, actions, loading, canRename, canDelete, canEdit, initialSearch = '' }) {
   const [q, setQ] = useState(''); const [filter, setFilter] = useState('all'); const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(null); // { family, mode, queue }
   const s = useMemo(() => computeStats(site.list), [site.list]);
@@ -100,7 +102,7 @@ export default function SiteView({ site, all, onBack, actions, loading, canRenam
           {[['all', 'الكل'], ['review', 'بحاجة مراجعة'], ['ok', 'سليم']].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
         </div>
         <span style={{ flex: 1 }} />
-        <button className="btn ghost sm" disabled={!shown.length} onClick={() => exportForma(shown, `${site.name}.xlsx`).catch((e) => actions.notify('تعذّر التصدير: ' + e.message, true))}>Excel (فورمة المؤسسة)</button>
+        {canExport() && <button className="btn ghost sm" disabled={!shown.length} onClick={() => exportForma(shown, `${site.name}.xlsx`).catch((e) => actions.notify('تعذّر التصدير: ' + e.message, true))}>Excel (فورمة المؤسسة)</button>}
         <button className="btn ghost sm" disabled={!shown.length} onClick={() => exportPdf(shown, `كشف أسر ${site.name}`)}>PDF</button>
       </div>
       <div className="tbl"><table>
@@ -112,7 +114,7 @@ export default function SiteView({ site, all, onBack, actions, loading, canRenam
             <td>{f.idNo}</td><td>{f.mobile}</td><td>{f.members ?? '—'}</td>
             <td><span className={'tag' + (f.needsReview ? '' : ' ok')}>{f.needsReview ? 'مراجعة' : 'سليم'}</span></td>
             <td className="acts">
-              <button className={'iconBtn' + (f.needsReview ? ' warnI' : '')} title={f.needsReview ? 'إصلاح' : 'تعديل'} onClick={() => openEdit(f)}><Icon n="edit" s={16} />{f.needsReview ? ' إصلاح' : ' تعديل'}</button>
+              {canEdit && <button className={'iconBtn' + (f.needsReview ? ' warnI' : '')} title={f.needsReview ? 'إصلاح' : 'تعديل'} onClick={() => openEdit(f)}><Icon n="edit" s={16} />{f.needsReview ? ' إصلاح' : ' تعديل'}</button>}
               {canDelete && <button className="iconBtn dangerI" title="حذف" onClick={() => del(f)}><Icon n="trash" s={16} /></button>}
             </td>
           </tr>))}

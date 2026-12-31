@@ -314,3 +314,8 @@ main[data-tab=sites] .siteCard .delSite:hover,main[data-tab=sites] .siteCard .de
 .sitePick>input{width:100%}
 .sitePick>textarea{width:100%}.sitePick strong{flex-basis:100%}
 .side nav a{text-decoration:none}
+.upload{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 20px;text-align:center;background:#fff;border:2px dashed #9cc3ae;border-radius:20px;cursor:pointer;color:#1f5a41}
+.upload:hover,.upload:focus-within{background:#eef7f2;border-color:#2e7d5b}.upload span{color:var(--muted);font-size:13px}
+.srOnly{position:absolute;opacity:0;width:1px;height:1px}
+.steps{display:flex;gap:8px;list-style:none;padding:0;margin:12px 0}.steps li{flex:1;text-align:center;padding:8px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px}.steps li.on{background:#1f5a41;color:#fff}
+.logRow{display:flex;flex-wrap:wrap;gap:6px 16px}.logRow time{margin-inline-start:auto;color:var(--muted)}
