@@ -319,3 +319,4 @@ main[data-tab=sites] .siteCard .delSite:hover,main[data-tab=sites] .siteCard .de
 .srOnly{position:absolute;opacity:0;width:1px;height:1px}
 .steps{display:flex;gap:8px;list-style:none;padding:0;margin:12px 0}.steps li{flex:1;text-align:center;padding:8px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px}.steps li.on{background:#1f5a41;color:#fff}
 .logRow{display:flex;flex-wrap:wrap;gap:6px 16px}.logRow time{margin-inline-start:auto;color:var(--muted)}
+.side nav em.badge{background:#c62828;color:#fff;font-weight:700;min-width:20px;text-align:center}

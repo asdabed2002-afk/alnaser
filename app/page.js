@@ -21,6 +21,8 @@ import CommitteesView from '../components/CommitteesView';
 import ReportsView from '../components/ReportsView';
 import DelegatesView from '../components/DelegatesView';
 import GlobalSearch from '../components/GlobalSearch';
+import BackupView from '../components/BackupView';
+import { useBadge } from '../lib/useBadge';
 import LogView from '../components/LogView';
 import { logAction, setMe } from '../lib/log';
 import Records from '../components/Records';
@@ -211,6 +213,8 @@ export default function Page() {
   if (missingEnv.length) return (<div className="loginPage"><section className="formSide" style={{ gridColumn: '1 / -1' }}><div className="loginCard">
     <h1>إعدادات Firebase غير مكتملة</h1><p className="note">أضف هذه المتغيرات في Vercel (Settings ← Environment Variables) ثم أعد النشر:</p>
     <ul dir="ltr">{missingEnv.map((k) => <li key={k}><code>{k}</code></li>)}</ul></div></section></div>);
+  const badge = useBadge(profile, tab, notify);
+
   if (user === undefined) return <p className="note" style={{ padding: 24 }}>جارٍ التحميل…</p>;
   if (!user) return <Login />;
   if (profile && role === 'none')
@@ -220,8 +224,8 @@ export default function Page() {
     ['sites', isSiteRole ? 'موقعي' : 'المواقع', ['admin', 'data', 'site']], ['requests', 'الطلبات', ['admin', 'data', 'site']], ['nominations', 'الترشيحات', ['admin', 'data', 'site']],
     ['equipment', 'العهد والتعهدات', ['admin', 'data', 'site']], ['meetings', 'المحاضر والزيارات', ['admin', 'data']], ['committees', 'الهيكل الإداري', ['admin', 'data']],
     ['delegates', 'مندوبو المواقع', ['admin', 'data']],
-    ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['site']], ['log', 'سجل العمليات', ['admin', 'site']], ['users', 'المستخدمون', ['admin']],
-  ].filter((x) => x[2].includes(role === 'datahead' ? (x[0] === 'import' ? 'site' : x[0] === 'log' ? 'admin' : 'data') : role))
+    ['reports', 'التقارير', ['admin', 'data']], ['import', 'استيراد من Excel', ['site']], ['log', 'سجل العمليات', ['admin', 'site']], ['backup', 'النسخ الاحتياطي', ['admin']], ['users', 'المستخدمون', ['admin']],
+  ].filter((x) => x[2].includes(role === 'datahead' ? (x[0] === 'import' ? 'site' : x[0] === 'log' || x[0] === 'backup' ? 'admin' : 'data') : role))
     .filter((x) => !(deputy && x[0] === 'users'))
     .filter((x) => !member || MEMBER_TABS.includes(x[0]));
   if (full) NAV.unshift(['dashboard', 'لوحة التحكم']);
@@ -234,7 +238,7 @@ export default function Page() {
       <div className="brand"><Logo size={44} /><div><strong>لجنة النصر الغربي - اكتد</strong><small>{ROLES[profile?.role]}</small></div></div>
       <nav>{NAV.map(([id, label]) => (
         <a key={id} href={'#' + id} aria-current={tab === id} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; setTab(id); setOpenSite(null); }}>
-          <Icon n={id} /><span>{label}</span>{SOON[id] && <em>قريباً</em>}</a>))}</nav>
+          <Icon n={id} /><span>{label}</span>{SOON[id] && <em>قريباً</em>}{id === 'requests' && badge > 0 && <em className="badge">{badge}</em>}</a>))}</nav>
       <div className="me"><small>{user.email}</small><button onClick={() => signOut(auth)}><Icon n="out" s={16} /> خروج</button></div>
     </aside>
     <main data-tab={tab === 'sites' && !current && !isSiteRole ? 'sites' : tab}>
@@ -260,6 +264,7 @@ export default function Page() {
       {((tab === 'equipment' && !member) || (tab === 'meetings' && staff)) && <Records key={tab} kind={tab} canEdit={staff} siteId={isSiteRole ? profile.siteId : ''} sites={Object.values(sitesView)} notify={notify} />}
       {tab === 'requests' && <Requests role={role} siteIds={myIds} families={families} notify={notify} onApplied={(id) => { fresh.current.clear(); setFamilies([]); setAllReady(false); loadSite(id); }} />}
       {tab === 'log' && (full || isSiteRole) && <LogView siteId={isSiteRole ? profile.siteId : ''} notify={notify} />}
+      {tab === 'backup' && full && <BackupView notify={notify} />}
       {SOON[tab] && <div className="card soonBox"><h2>{NAV.find((x) => x[0] === tab)?.[1]}</h2><p>{SOON[tab]}</p><p className="note">هذه الوحدة قيد البناء ولم تُفعَّل بعد.</p></div>}
     </main>
     {toast && <div className={'toast' + (toast.bad ? ' bad' : '')} role="status">{toast.text}</div>}
